@@ -1,0 +1,33 @@
+CC      ?= cc
+CFLAGS  ?= -std=c11 -O2 -g
+CFLAGS  += -Wall -Wextra -Werror -Isrc
+LDFLAGS ?=
+
+# `make test SAN=1` builds everything with AddressSanitizer + UBSan.
+ifeq ($(SAN),1)
+CFLAGS  += -fsanitize=address,undefined -fno-omit-frame-pointer
+LDFLAGS += -fsanitize=address,undefined
+endif
+
+BUILD := build
+CORE  := src/ux1_descriptor.c src/ux1_profile.c
+DARWIN_LIBS := -framework IOKit -framework CoreFoundation
+
+.PHONY: all test clean
+
+all: $(BUILD)/ux1-discover
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/ux1-discover: tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) $(LDFLAGS) $(DARWIN_LIBS) -o $@
+
+$(BUILD)/test_descriptor: tests/test_descriptor.c $(CORE) src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) -DFIXTURE_DIR='"fixtures"' tests/test_descriptor.c $(CORE) $(LDFLAGS) -o $@
+
+test: $(BUILD)/test_descriptor
+	./$(BUILD)/test_descriptor
+
+clean:
+	rm -rf $(BUILD)
