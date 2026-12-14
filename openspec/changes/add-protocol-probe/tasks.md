@@ -2,7 +2,7 @@
 
 ## 1. Build scaffolding
 
-- [ ] 1.1 Extend the `Makefile`:
+- [x] 1.1 Extend the `Makefile`:
   - add `build/ux1-capture`, linked with `pkg-config --cflags --libs libusb-1.0`;
   - add `build/test_capture`, portable core only, with no libusb;
   - make `make test` run both test binaries.
@@ -11,19 +11,19 @@
 
 ## 2. Format core (portable)
 
-- [ ] 2.1 Implement `src/ux1_format.{h,c}`:
+- [x] 2.1 Implement `src/ux1_format.{h,c}`:
   - the alt → format table (1: 48000/16, 2: 44100/16, 3: 48000/24, 4: 44100/24, all stereo, all marked assumed);
   - frame size and expected byte rate;
   - decoding of S16LE and packed 24-bit LE into int32.
 
   Verify: unit tests in `tests/test_capture.c` check the expected rates 192000/176400/288000/264600 B/s and decode known byte patterns, including negative full-scale and sign extension of 24-bit values, under `make test`.
-- [ ] 2.2 Implement the nominal OUT packet-size generator.
+- [x] 2.2 Implement the nominal OUT packet-size generator.
 
   Verify: unit tests show that 48 kHz yields 48 frames every packet, and that 44.1 kHz yields only 44 or 45 frames per packet, totaling 441 frames over every 10 packets and exactly 44100 over 1000 packets.
 
 ## 3. WAV writer (portable)
 
-- [ ] 3.1 Implement `src/ux1_wav.{h,c}`, a streaming writer with placeholder sizes patched on close, for 16 and 24-bit stereo.
+- [x] 3.1 Implement `src/ux1_wav.{h,c}`, a streaming writer with placeholder sizes patched on close, for 16 and 24-bit stereo.
 
   Verify:
   - a unit test writes a known 16-bit and a known 24-bit file and checks the header fields and the data size byte by byte;
@@ -32,13 +32,13 @@
 
 ## 4. Signal analysis (portable)
 
-- [ ] 4.1 Implement `src/ux1_analysis.{h,c}` packet accounting:
+- [x] 4.1 Implement `src/ux1_analysis.{h,c}` packet accounting:
   - leftover-byte carry so frames split across packets are rejoined;
   - empty and failed packet counts;
   - min/max packet size and a size histogram.
 
   Verify: unit tests feed synthetic packets, with frames split across packet boundaries and empty packets included, and check the reconstructed samples and the statistics exactly.
-- [ ] 4.2 Add per-channel peak/RMS in dBFS and the zero-crossing frequency estimator (high-pass DC removal, 10% hysteresis, interpolated crossings).
+- [x] 4.2 Add per-channel peak/RMS in dBFS and the zero-crossing frequency estimator (high-pass DC removal, 10% hysteresis, interpolated crossings).
 
   Verify with unit tests:
   - a full-scale sine reads about −3.01 dBFS RMS and about 0 dBFS peak;
@@ -85,7 +85,7 @@
 - [ ] 6.4 Verify the "busy" and "not found" outcomes on hardware:
   - two `ux1-capture` runs started at the same time: the second exits 4 and the first completes normally;
   - with the UX1 unplugged, the tool exits 2.
-- [ ] 6.5 Add a unit test for the exit-status decision (success vs no audio data vs error) so the "no audio data" status (5) is covered even if the hardware never produces it. Verify under `make test`.
+- [x] 6.5 Add a unit test for the exit-status decision (success vs no audio data vs error) so the "no audio data" status (5) is covered even if the hardware never produces it. Verify under `make test`.
 
 ## 7. Hardware experiments (needs the UX1, a guitar and a 440 Hz tone on the instrument input)
 
