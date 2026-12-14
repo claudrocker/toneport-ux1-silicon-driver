@@ -53,7 +53,7 @@ Notes:
 
 ## Capture without playback
 
-**H5: confirmed.** Capture works without an OUT stream. With the guitar played at alt 2, capture-only and duplex (silence on EP `0x01`) delivered identical data: 5000/5000 packets, R at −26.6 dBFS RMS in both, and 0 failed OUT packets in duplex mode (reports `runs/7.1-alt2-capture-only.txt` and `runs/7.1-alt2-duplex.txt`). Linux always runs both streams, but the device does not need it for capture.
+**H5: confirmed.** Capture works without an OUT stream. With the guitar played at alt 2, capture-only and duplex (silence on EP `0x01`) gave equivalent results (two different 5 s stretches of playing): 5000/5000 packets, R at −26.6 dBFS RMS in both, and 0 failed OUT packets in duplex mode (reports `runs/7.1-alt2-capture-only.txt` and `runs/7.1-alt2-duplex.txt`). Linux always runs both streams, but the device does not need it for capture.
 
 ## Input sources and channel mapping
 
@@ -66,7 +66,7 @@ With a guitar played on the instrument input (task 7.3, reports `runs/7.3-input-
 | line (`0x0801`) | silence (−93) | silence (−93) |
 | inst + mic (`0x0901`) | **guitar** (−30) | mic (−79) |
 
-**H6: the instrument signal is on R at full level and on L about 24 dB lower.** The 440 Hz tone runs confirm the ~24 dB offset (R −30 / L −54 dBFS). In "inst + mic" mode, L carries the guitar and R the microphone.
+**H6: the instrument signal is on R at full level and on L about 24 dB lower.** The 440 Hz tone runs confirm the ~24 dB offset (R −30 / L −54 dBFS). L is an exact scaled copy of R: the cross-correlation of `runs/7.1-alt2-capture-only.wav` over ±50 ms peaks at lag 0 with +1.000, so there is no time offset and no polarity inversion. A mono fold-down can simply use R. In "inst + mic" mode, L carries the guitar and R the microphone.
 
 Input selection is therefore confirmed by contrast: the guitar shows up only in the sources that include the instrument input.
 
@@ -76,6 +76,6 @@ Input selection is therefore confirmed by contrast: the guitar shows up only in 
 
 ## Still open
 
-- **Latency:** the user perceived a delay because these are record-then-play captures. Real round-trip latency belongs to the Core Audio driver work.
+- **Reported delay:** the user heard the recording "clean and in tune, but with a delay". The cause is not confirmed. It is not an L/R time offset (lag 0, see H6). The likely explanation is the record-then-play workflow, but that is unverified. Real round-trip latency belongs to the Core Audio driver work.
 - **Hardware monitoring, LED control and mic gain readout** were not explored.
 - **Meaning of the firmware byte `0xc0`:** whether it encodes a version such as 1.92 is unknown.
