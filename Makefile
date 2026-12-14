@@ -11,11 +11,15 @@ endif
 
 BUILD := build
 CORE  := src/ux1_descriptor.c src/ux1_profile.c
+AUDIO := src/ux1_format.c src/ux1_wav.c src/ux1_analysis.c
+USB   := src/ux1_session.c src/ux1_stream.c
 DARWIN_LIBS := -framework IOKit -framework CoreFoundation
+LIBUSB_CFLAGS = $(shell pkg-config --cflags libusb-1.0)
+LIBUSB_LIBS   = $(shell pkg-config --libs libusb-1.0)
 
 .PHONY: all test clean
 
-all: $(BUILD)/ux1-discover
+all: $(BUILD)/ux1-discover $(BUILD)/ux1-capture
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -23,11 +27,18 @@ $(BUILD):
 $(BUILD)/ux1-discover: tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) $(LDFLAGS) $(DARWIN_LIBS) -o $@
 
+$(BUILD)/ux1-capture: tools/ux1-capture.c $(USB) $(AUDIO) src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) $(LIBUSB_CFLAGS) tools/ux1-capture.c $(USB) $(AUDIO) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
+
 $(BUILD)/test_descriptor: tests/test_descriptor.c $(CORE) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) -DFIXTURE_DIR='"fixtures"' tests/test_descriptor.c $(CORE) $(LDFLAGS) -o $@
 
-test: $(BUILD)/test_descriptor
+$(BUILD)/test_capture: tests/test_capture.c $(AUDIO) src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_capture.c $(AUDIO) $(LDFLAGS) -lm -o $@
+
+test: $(BUILD)/test_descriptor $(BUILD)/test_capture
 	./$(BUILD)/test_descriptor
+	./$(BUILD)/test_capture
 
 clean:
 	rm -rf $(BUILD)

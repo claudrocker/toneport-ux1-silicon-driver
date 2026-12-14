@@ -1,0 +1,9 @@
+ux1-capture: opened TonePort UX1 at bus 1 port 1.3
+ux1-capture: configuration 1 set, interface 0 claimed
+ux1-capture: alternate setting 2 selected
+ux1-capture: init: device clock set (0x80c6 <- 1797210685)
+ux1-capture: init: device enabled (0x0301)
+ux1-capture: init: input source 'inst+mic' selected (0x0901)
+ux1-capture: waiting 1 s for the device to settle
+ux1-capture: capturing 3 s at alt 2 from 'inst+mic'...
+ux1-capture: device idle: alternate setting 0, interface released
