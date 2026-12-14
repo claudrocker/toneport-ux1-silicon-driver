@@ -9,16 +9,16 @@ Development is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpe
 | Step | Change | State |
 |------|--------|-------|
 | Detect the device and validate its USB layout | `add-device-discovery` | done |
-| Initialize the device and capture audio | `add-protocol-probe` | planned |
+| Initialize the device and capture audio | `add-protocol-probe` | done |
 | Play audio | `add-playback-probe` | planned |
 | Core Audio driver (AudioServerPlugIn) | `add-coreaudio-driver` | planned |
 
 ## Build
 
-Requires only the Xcode Command Line Tools (`xcode-select --install`).
+Requires the Xcode Command Line Tools (`xcode-select --install`) and libusb for `ux1-capture` (`brew install libusb pkg-config`). `ux1-discover` uses only system frameworks.
 
 ```sh
-make            # builds build/ux1-discover
+make            # builds build/ux1-discover and build/ux1-capture
 make test       # runs the unit tests (no hardware needed)
 make test SAN=1 # same, with AddressSanitizer + UBSan
 make clean
@@ -48,13 +48,37 @@ With several units, error outranks mismatch, and mismatch outranks match.
 
 The expected profile comes from a real unit. The capture and its provenance are in `fixtures/ux1-config-descriptor.md`.
 
+## `ux1-capture`
+
+Takes **exclusive control** of the UX1, initializes it, records audio to a WAV file and reports the data used to verify the stream format: packet statistics, measured vs. expected byte rate, per-channel peak/RMS levels and the dominant frequency. Unlike `ux1-discover`, it **changes device state**. It always returns the device to idle (alternate setting 0, interface released), even on error or Ctrl-C.
+
+```sh
+./build/ux1-capture -o take.wav                         # 5 s, alt 2 (44.1 kHz/16-bit), instrument input
+./build/ux1-capture -o take.wav --alt 3 --seconds 10    # 48 kHz/24-bit
+./build/ux1-capture -o take.wav --input mic             # instrument | mic | line | inst+mic
+./build/ux1-capture -o take.wav --duplex                # also stream silence to the outputs
+./build/ux1-capture -o take.wav --raw take.raw --json   # raw packet dump + JSON report
+```
+
+| Alt | Format (verified) |
+|-----|-------------------|
+| 1 | 48 kHz, 16-bit, stereo |
+| 2 | 44.1 kHz, 16-bit, stereo (default) |
+| 3 | 48 kHz, 24-bit, stereo |
+| 4 | 44.1 kHz, 24-bit, stereo |
+
+The instrument input arrives on the **right** channel at full level, and about 24 dB lower on the left. See [`docs/protocol.md`](docs/protocol.md) for every verified finding and its evidence.
+
+Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy (another app holds the device: close it) · `5` streaming ran but no audio data arrived.
+
 ## Layout
 
 ```
-src/        portable descriptor parser + profile validator; macOS IOKit access
+src/        portable core (descriptors, formats, WAV, analysis); IOKit and libusb access
 tools/      command-line tools
 tests/      unit tests
 fixtures/   recorded captures from real hardware
+docs/       verified protocol findings and the run reports behind them
 openspec/   specs and change proposals
 ```
 
