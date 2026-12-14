@@ -120,81 +120,89 @@ static struct libusb_transfer *make_xfer(ux1_session *s, stream_state *st, unsig
 int ux1_stream_run(ux1_session *s, const ux1_format *fmt, const ux1_stream_opts *opts, ux1_stream_result *res,
                    char *err, size_t errlen) {
     memset(res, 0, sizeof *res);
-    stream_state st = {0};
-    st.fmt = fmt;
-    st.opts = opts;
-    st.res = res;
-    st.target_packets = (uint64_t)(opts->seconds * 1000.0 + 0.5);
-    ux1_out_pacer_init(&st.pacer, fmt->rate);
+    // Heap-allocated: if cancellation does not drain in time, late callbacks
+    // may still reference it, so it is then intentionally not freed.
+    stream_state *stp = calloc(1, sizeof *stp);
+    if (!stp) {
+        snprintf(err, errlen, "out of memory");
+        return -1;
+    }
+    stp->fmt = fmt;
+    stp->opts = opts;
+    stp->res = res;
+    stp->target_packets = (uint64_t)(opts->seconds * 1000.0 + 0.5);
+    ux1_out_pacer_init(&stp->pacer, fmt->rate);
 
     res->in_max_packet = ux1_session_max_packet(s, fmt->alt, EP_IN);
     res->out_max_packet = ux1_session_max_packet(s, fmt->alt, EP_OUT);
-    st.out_max = res->out_max_packet;
+    stp->out_max = res->out_max_packet;
     if (res->in_max_packet <= 0 || (opts->duplex && res->out_max_packet <= 0)) {
         snprintf(err, errlen, "alternate setting %d has no usable max packet size", fmt->alt);
+        free(stp);
         return -1;
     }
 
     struct libusb_transfer *xfers[2 * NUM_XFERS] = {0};
     int nx = 0;
     for (int i = 0; i < NUM_XFERS; i++) {
-        xfers[nx] = make_xfer(s, &st, EP_IN, res->in_max_packet, in_done);
+        xfers[nx] = make_xfer(s, stp, EP_IN, res->in_max_packet, in_done);
         if (!xfers[nx++]) goto oom;
         if (opts->duplex) {
-            xfers[nx] = make_xfer(s, &st, EP_OUT, res->out_max_packet, out_done);
+            xfers[nx] = make_xfer(s, stp, EP_OUT, res->out_max_packet, out_done);
             if (!xfers[nx++]) goto oom;
         }
     }
 
     double t0 = now_s(), deadline = t0 + opts->seconds + 5.0;  // wall-clock safety net
     for (int i = 0; i < nx; i++) {
-        if (xfers[i]->endpoint == EP_OUT) fill_out_lengths(&st, xfers[i]);
+        if (xfers[i]->endpoint == EP_OUT) fill_out_lengths(stp, xfers[i]);
         int rc = libusb_submit_transfer(xfers[i]);
         if (rc != 0) {
-            fail(&st, "submit failed", rc);
+            fail(stp, "submit failed", rc);
             break;
         }
-        st.in_flight++;
+        stp->in_flight++;
     }
 
-    while (!st.stopping) {
+    while (!stp->stopping) {
         struct timeval tv = {0, 100000};
         int rc = libusb_handle_events_timeout_completed(s->ctx, &tv, NULL);
-        if (rc != 0 && rc != LIBUSB_ERROR_INTERRUPTED) fail(&st, "event handling failed", rc);
+        if (rc != 0 && rc != LIBUSB_ERROR_INTERRUPTED) fail(stp, "event handling failed", rc);
         if (opts->interrupted && *opts->interrupted) {
             res->interrupted = 1;
-            st.stopping = 1;
+            stp->stopping = 1;
         }
         if (now_s() > deadline) {
-            if (!st.error) snprintf(st.err, sizeof st.err, "stream stalled: no progress before the deadline");
-            st.error = 1;
-            st.stopping = 1;
+            if (!stp->error) snprintf(stp->err, sizeof stp->err, "stream stalled: no progress before the deadline");
+            stp->error = 1;
+            stp->stopping = 1;
         }
     }
 
     // Cancel everything still queued and drain the completions.
     for (int i = 0; i < nx; i++) libusb_cancel_transfer(xfers[i]);
     double drain_deadline = now_s() + 2.0;
-    while (st.in_flight > 0 && now_s() < drain_deadline) {
+    while (stp->in_flight > 0 && now_s() < drain_deadline) {
         struct timeval tv = {0, 100000};
         libusb_handle_events_timeout_completed(s->ctx, &tv, NULL);
     }
     res->wall_seconds = now_s() - t0;
-    if (st.in_flight > 0 && !st.error) {
-        st.error = 1;
-        snprintf(st.err, sizeof st.err, "%d transfers did not finish cancelling", st.in_flight);
+    if (stp->in_flight > 0 && !stp->error) {
+        stp->error = 1;
+        snprintf(stp->err, sizeof stp->err, "%d transfers did not finish cancelling", stp->in_flight);
     }
-    if (st.in_flight == 0)
-        for (int i = 0; i < nx; i++) libusb_free_transfer(xfers[i]);  // leaked on purpose otherwise
-    if (st.error) {
-        snprintf(err, errlen, "%s", st.err);
-        return -1;
-    }
-    return 0;
+    int failed = stp->error;
+    if (failed) snprintf(err, errlen, "%s", stp->err);
+    if (stp->in_flight == 0) {
+        for (int i = 0; i < nx; i++) libusb_free_transfer(xfers[i]);
+        free(stp);
+    }  // otherwise leaked on purpose: pending callbacks may still use them
+    return failed ? -1 : 0;
 
 oom:
     for (int i = 0; i < nx; i++)
         if (xfers[i]) libusb_free_transfer(xfers[i]);
     snprintf(err, errlen, "out of memory allocating transfers");
+    free(stp);
     return -1;
 }
