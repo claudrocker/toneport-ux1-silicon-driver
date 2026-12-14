@@ -16,7 +16,7 @@
 
 ## 4. macOS read-only device access
 
-- [x] 4.1 Implement `src/ux1_usb_darwin.{h,c}`, which enumerates `IOUSBDevice` services matching VID `0x0e41` / PID `0x4141` and, for each, reads the vendor and product strings, `bcdDevice`, device class, speed, location ID and the cached configuration descriptor through `GetConfigurationDescriptorPtr`, without calling `USBDeviceOpen` or sending any request. Verify by inspection with `grep` that no `USBDeviceOpen`, `DeviceRequest`, `SetConfiguration` or `CreateInterfaceIterator` call exists, and that `make` links against IOKit and CoreFoundation.
+- [x] 4.1 Implement `src/ux1_usb_darwin.{h,c}`, which enumerates `IOUSBHostDevice` services matching VID `0x0e41` / PID `0x4141` and, for each, reads the vendor and product strings, `bcdDevice`, device class, speed, location ID and the cached configuration descriptor through `GetConfigurationDescriptorPtr`, without calling `USBDeviceOpen` or sending any request. Verify by inspection with `grep` that no `USBDeviceOpen`, `DeviceRequest`, `SetConfiguration` or `CreateInterfaceIterator` call exists, and that `make` links against IOKit and CoreFoundation.
 
 ## 5. `ux1-discover` CLI
 
