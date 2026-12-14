@@ -76,6 +76,6 @@ Input selection is therefore confirmed by contrast: the guitar shows up only in 
 
 ## Still open
 
-- **Reported delay:** the user heard the recording "clean and in tune, but with a delay". The cause is not confirmed. It is not an L/R time offset (lag 0, see H6). The likely explanation is the record-then-play workflow, but that is unverified. Real round-trip latency belongs to the Core Audio driver work.
+- **Reported delay:** the user heard a small delay between playing and hearing. They have heard the same on other audio interfaces on Windows, where installing ASIO4ALL removed it. In other words, it is monitoring latency, not an artifact of the captured audio (L/R lag is 0, see H6). The probe keeps 64 ms of USB buffering, which is fine for recording. The Core Audio driver must instead use small buffers and have a measurable latency target.
 - **Hardware monitoring, LED control and mic gain readout** were not explored.
 - **Meaning of the firmware byte `0xc0`:** whether it encodes a version such as 1.92 is unknown.
