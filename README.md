@@ -61,3 +61,9 @@ openspec/   specs and change proposals
 ## References
 
 The Linux kernel driver `sound/usb/line6` (GPL-2.0) is used only as a protocol reference. No code is copied from it.
+
+Line 6, TonePort and POD Farm are trademarks of their respective owners. This project is not affiliated with or endorsed by Line 6 or Yamaha Guitar Group.
+
+## License
+
+[MIT](LICENSE)
