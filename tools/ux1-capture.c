@@ -98,8 +98,8 @@ static void print_json(const report_t *r) {
     printf("},\"input\":");
     json_str(ux1_input_name(r->input));
     printf(",\"duplex\":%s,\"alt\":%d", r->duplex ? "true" : "false", r->fmt->alt);
-    printf(",\"format\":{\"rate\":%u,\"bits\":%d,\"channels\":%d,\"assumed\":%s}", r->fmt->rate, r->fmt->bits,
-           UX1_CHANNELS, r->fmt->assumed ? "true" : "false");
+    printf(",\"format\":{\"rate\":%u,\"bits\":%d,\"channels\":%d,\"verified\":%s}", r->fmt->rate, r->fmt->bits,
+           UX1_CHANNELS, r->fmt->verified ? "true" : "false");
     printf(",\"max_packet\":{\"in\":%d,\"out\":%d}", r->sr.in_max_packet, r->sr.out_max_packet);
     printf(",\"bus_seconds\":%.3f,\"wall_seconds\":%.3f,\"interrupted\":%s", bus_seconds(r), r->sr.wall_seconds,
            r->sr.interrupted ? "true" : "false");
@@ -158,7 +158,7 @@ static void print_human(const report_t *r) {
     printf("  Input:      %s\n", ux1_input_name(r->input));
     printf("  Mode:       %s\n", r->duplex ? "duplex (silence on EP 0x01)" : "capture only");
     printf("  Alt:        %d, %s format %u Hz, %d-bit, %d ch; max packet IN %d / OUT %d B\n", r->fmt->alt,
-           r->fmt->assumed ? "assumed" : "verified", r->fmt->rate, r->fmt->bits, UX1_CHANNELS, r->sr.in_max_packet,
+           r->fmt->verified ? "verified" : "unverified", r->fmt->rate, r->fmt->bits, UX1_CHANNELS, r->sr.in_max_packet,
            r->sr.out_max_packet);
     printf("  Duration:   %.3f s bus time (%llu packets), %.2f s wall%s\n", bus_seconds(r),
            (unsigned long long)a->packets, r->sr.wall_seconds, r->sr.interrupted ? ", interrupted" : "");

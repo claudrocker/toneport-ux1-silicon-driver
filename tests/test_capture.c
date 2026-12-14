@@ -27,7 +27,7 @@ static void test_format_table(void) {
     const uint32_t want_rate[5] = {0, 192000, 176400, 288000, 264600};
     for (int alt = 1; alt <= 4; alt++) {
         const ux1_format *f = ux1_format_for_alt(alt);
-        CHECK(f != NULL && f->alt == alt && f->assumed == 1);
+        CHECK(f != NULL && f->alt == alt && f->verified == 1);
         if (f) CHECK(ux1_expected_byte_rate(f) == want_rate[alt]);
     }
     CHECK(ux1_frame_bytes(ux1_format_for_alt(2)) == 4);

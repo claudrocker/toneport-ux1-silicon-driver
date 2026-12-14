@@ -12,7 +12,7 @@ typedef struct {
     uint32_t rate;        // samples per second per channel
     int bits;             // 16 or 24
     int bytes_per_sample; // 2 or 3 (24-bit is packed)
-    int assumed;          // 1 while not verified on hardware
+    int verified;         // 1 once confirmed on hardware (docs/protocol.md)
 } ux1_format;
 
 // Returns the format for alternate setting `alt`, or NULL if alt is not 1-4.

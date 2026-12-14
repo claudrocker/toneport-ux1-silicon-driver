@@ -2,7 +2,8 @@
 
 #include <stddef.h>
 
-// Assumed formats; see openspec design hypotheses H1-H4 and docs/protocol.md.
+// Formats verified on hardware with a 440 Hz reference tone and exact byte
+// rates (hypotheses H1-H4 confirmed; see docs/protocol.md).
 static const ux1_format formats[] = {
     {1, 48000, 16, 2, 1},
     {2, 44100, 16, 2, 1},
