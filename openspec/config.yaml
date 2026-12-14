@@ -1,0 +1,42 @@
+schema: spec-driven
+
+context: |
+  Goal: make a Line 6 TonePort UX1 (USB VID 0x0e41, PID 0x4141) usable as an audio interface on Apple Silicon macOS.
+  Target machine: MacBook Air M1 (arm64), macOS 15.x. Only Xcode Command Line Tools are installed (no full Xcode yet); libusb 1.0 is available via Homebrew.
+  The device is reached through a USB-C hub (Belkin); there is no hub-free option, so designs must tolerate it.
+  Vendor drivers are closed source and unsupported on Apple Silicon. The only protocol reference is the Linux kernel driver sound/usb/line6 (GPL-2.0): read it to understand the protocol, never copy its code.
+  Stay in user space: no kernel extensions, and no DriverKit unless the user decides to request Apple entitlements.
+  Amp/effect modeling (GearBox, POD Farm) is out of scope; the device is used as a plain audio interface.
+  Protocol facts must be verified on the physical device before a spec treats them as fact; mark unverified facts as hypotheses.
+  Write all artifacts, code and comments in English.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
