@@ -72,7 +72,7 @@
 
 ## 6. Tool `ux1-play`
 
-- [ ] 6.1 Implement `tools/ux1-play.c`:
+- [x] 6.1 Implement `tools/ux1-play.c`:
   - tone and WAV playback with the arguments and validation of design D7;
   - the playback report (text and JSON);
   - exit statuses 0, 1, 2 and 4;
