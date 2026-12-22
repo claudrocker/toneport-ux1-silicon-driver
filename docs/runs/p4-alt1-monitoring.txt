@@ -1,0 +1,9 @@
+TonePort UX1 playback
+  Device:     firmware 192 (0xc0), serial 1519786
+  Alt:        1, 48000 Hz, 16-bit, 2 ch
+  Source:     440.00 Hz tone, -60.0 dBFS, channel both
+  Queue:      8 transfers x 8 packets = 64 ms
+  Duration:   10.000 s bus time, 10.00 s wall
+  OUT:        10000 packets, 0 failed, 480000 frames
+  Frame rate: 48000.5/s measured, 48000/s expected (OUT slip -0.1 ms)
+  Result:     ok

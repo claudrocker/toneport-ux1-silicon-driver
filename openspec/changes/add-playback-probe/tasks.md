@@ -83,7 +83,7 @@
   - with the device unplugged, exit 2;
   - with another session open, exit 4;
   - `--json` output parses.
-- [ ] 6.2 Add loopback mode:
+- [x] 6.2 Add loopback mode:
   - capture runs alongside playback, with the instrument input selected and the cable reminder printed;
   - click and tone reference signals;
   - the latency and frequency/level report;
@@ -96,10 +96,10 @@
 
 Each run is saved under `docs/runs/` with the prefix `p<N>-`. Headphones on the UX1 only. Timed runs start only after the user writes "listo".
 
-- [ ] 7.1 P4 hardware monitoring (no loopback cable). Guitar in the instrument input, headphones on. For each alt 1–4, play 10 s of `ux1-play --tone 440 --level -60`, which is practically silent, while the user plays. The user says whether they hear the guitar in the headphones.
+- [x] 7.1 P4 hardware monitoring (no loopback cable). Guitar in the instrument input, headphones on. For each alt 1–4, play 10 s of `ux1-play --tone 440 --level -60`, which is practically silent, while the user plays. The user says whether they hear the guitar in the headphones.
 
   Record: monitoring present or absent per alt. If any alt monitors in hardware, loopback at that alt runs only at −40 dBFS for 1 s, or is skipped.
-- [ ] 7.2 P3 and listening check. First play a −30 dBFS 440 Hz tone, with the headphones held away from the ears, then on both channels, left only and right only. Then play a WAV file (a short tone file or music) at default attenuation.
+- [x] 7.2 P3 and listening check. First play a −30 dBFS 440 Hz tone, with the headphones held away from the ears, then on both channels, left only and right only. Then play a WAV file (a short tone file or music) at default attenuation.
 
   Record: the channel mapping, and that the sound is clean and in tune.
 - [ ] 7.3 P1 output format. Guitar cable from a UX1 output to the instrument input. Run a 5 s loopback tone (440 Hz, −20 dBFS) at alts 1–4.
@@ -108,7 +108,7 @@ Each run is saved under `docs/runs/` with the prefix `p<N>-`. Headphones on the 
 - [ ] 7.4 P5 and P2 latency and pacing. Run a 30 s loopback click train at alt 2 with the default queue, three times.
 
   Record: minimum, median and maximum delay per run, and the spread between runs. P2 holds if max − min ≤ 1 ms within each run and 0 packets fail.
-- [ ] 7.5 P6 queue depth. Run a 10 s loopback click train at alt 2 with these queues (transfers × packets): 8×8, 4×4, 2×4, 2×2, 2×1.
+- [ ] 7.5 P6 queue depth. Run a 10 s loopback click train at alt 2 with these queues (transfers × packets): 8×8, 4×4, 2×8, 4×2, 8×1, 2×4, 2×3, 2×2, 2×1.
 
   Record: failed OUT/IN packets, slip and the delays for each queue. The smallest queue with 0 failures, no slip beyond scheduling jitter and a delay spread ≤ 1 ms goes into the findings.
 

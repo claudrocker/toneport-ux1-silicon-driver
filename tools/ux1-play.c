@@ -176,6 +176,7 @@ static void print_json(const report_t *r) {
     json_field("measured_frame_rate", measured_rate(r));
     printf(",\"expected_frame_rate\":%u", c->fmt->rate);
     json_field("slip_ms", r->sr.out_slip_ms);
+    printf(",\"submit_retries\":%llu", (unsigned long long)r->sr.submit_retries);
     printf("},\"bus_seconds\":%.3f,\"wall_seconds\":%.3f,\"interrupted\":%s", bus_seconds(r), r->sr.wall_seconds,
            r->sr.interrupted ? "true" : "false");
     if (r->loopback) {
@@ -247,6 +248,8 @@ static void print_human(const report_t *r) {
            (unsigned long long)r->sr.out_failed, (unsigned long long)r->sr.out_frames);
     printf("  Frame rate: %.1f/s measured, %u/s expected (OUT slip %+.1f ms)\n", measured_rate(r), c->fmt->rate,
            r->sr.out_slip_ms);
+    if (r->sr.submit_retries)
+        printf("  Retries:    %llu late submissions retried\n", (unsigned long long)r->sr.submit_retries);
     if (r->loopback) {
         printf("  IN:         %llu packets, %llu empty, %llu failed, %llu frames (slip %+.1f ms)\n",
                (unsigned long long)c->an.packets, (unsigned long long)c->an.empty_packets,

@@ -40,6 +40,7 @@ typedef struct {
     uint64_t out_frames;    // frames in completed, non-failed OUT packets
     double out_slip_ms;     // how far OUT completions lagged 1 packet/ms (skipped bus time)
     double in_slip_ms;      // same for IN
+    uint64_t submit_retries;  // submissions the host rejected (too late) and that were retried
     double wall_seconds;
     int interrupted;
     int in_max_packet, out_max_packet;

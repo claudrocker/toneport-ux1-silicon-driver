@@ -10,6 +10,8 @@
 #define EP_IN 0x82
 #define EP_OUT 0x01
 #define XFER_TIMEOUT_MS 1000
+#define SUBMIT_TRIES 4
+#define STALL_SECONDS 5.0
 
 // Completion times of one direction. The host controller can skip bus frames
 // when a queue runs dry without failing any packet; that shows up as lag here.
@@ -113,7 +115,14 @@ static void submit(stream_state *st, struct libusb_transfer *x, const char *what
     } else if (st->res->in_packets >= st->target_packets) {
         return;
     }
+    // With short queues macOS now and then rejects a submission (seen as
+    // LIBUSB_ERROR_OTHER). libusb picks a later bus frame on every call, so
+    // trying again costs some bus time, which the slip shows, not the run.
     int rc = libusb_submit_transfer(x);
+    for (int i = 1; rc == LIBUSB_ERROR_OTHER && i < SUBMIT_TRIES; i++) {
+        st->res->submit_retries++;
+        rc = libusb_submit_transfer(x);
+    }
     if (rc != 0) {
         fail(st, what, rc);
         return;
@@ -244,7 +253,7 @@ int ux1_stream_run(ux1_session *s, const ux1_format *fmt, const ux1_stream_opts 
         }
     }
 
-    double t0 = now_s(), deadline = t0 + opts->seconds + 5.0;  // wall-clock safety net
+    double t0 = now_s();
     for (int i = 0; i < nx; i++) submit(stp, xfers[i], "submit failed");
 
     while (!stp->stopping) {
@@ -256,8 +265,10 @@ int ux1_stream_run(ux1_session *s, const ux1_format *fmt, const ux1_stream_opts 
             if (opts->out_fill) check_finished(stp);  // the source fades out first
             else stp->stopping = 1;
         }
-        if (now_s() > deadline) {
-            if (!stp->error) snprintf(stp->err, sizeof stp->err, "stream stalled: no progress before the deadline");
+        // Not a fixed deadline: a queue that underruns takes longer than `seconds`.
+        double last = stp->in_prog.t_last > stp->out_prog.t_last ? stp->in_prog.t_last : stp->out_prog.t_last;
+        if (now_s() - (last > t0 ? last : t0) > STALL_SECONDS) {
+            if (!stp->error) snprintf(stp->err, sizeof stp->err, "stream stalled: no transfer completed for 5 s");
             stp->error = 1;
             stp->stopping = 1;
         }

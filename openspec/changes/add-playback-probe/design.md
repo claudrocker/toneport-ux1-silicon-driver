@@ -98,7 +98,10 @@ ux1-play (--tone HZ | --wav FILE | --loopback [--signal click|tone] [--tone HZ])
 - Exit statuses: 0 ok, 1 error, 2 not found, 4 busy, 5 no audio data (loopback only), 6 no loopback signal.
 
 ### D8. Ctrl-C fades instead of cutting
-The SIGINT handler only sets a flag. `out_fill` sees the flag, starts the 20 ms fade-out and returns 0 when the fade ends. The stream then completes the queued packets and stops. Bus time and the interrupted flag are reported. A hard deadline (the requested seconds + 5 s, as today) still applies.
+The SIGINT handler only sets a flag. `out_fill` sees the flag, starts the 20 ms fade-out and returns 0 when the fade ends. The stream then completes the queued packets and stops. Bus time and the interrupted flag are reported. A run fails as stalled when no transfer completes for 5 s. This replaces the fixed deadline of requested seconds + 5 s, which would abort a long run whose queue underruns.
+
+### D9. Tiny queues and libusb
+libusb on macOS schedules every isochronous submission at least 4 bus frames ahead. A queue of 4 ms or less therefore always skips bus time, and macOS occasionally rejects a submission as too old (`0xe00002ee`). Such a submission is retried up to 3 times and counted in the report, instead of ending the run. P6 therefore measures the smallest clean queue *through libusb*. Going lower needs direct IOKit scheduling, which is a decision for the Core Audio driver.
 
 ### Layout additions
 ```
