@@ -56,7 +56,7 @@ void ux1_latency_measure(ux1_latency *r, const float *x, size_t n, uint32_t rate
     // A raised-cosine pulse reaches the threshold some frames after it starts.
     double rise = ux1_click_width(rate) / (2.0 * M_PI) * acos(1.0 - 2.0 * r->threshold / r->peak);
 
-    double delays[UX1_MAX_CLICKS];
+    double *delays = r->delays;
     int click = 0, last_paired = -1;
     size_t holdoff = 0;
     double prev = 0;

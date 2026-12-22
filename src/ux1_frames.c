@@ -4,6 +4,19 @@
 #include <stdlib.h>
 #include <string.h>
 
+void ux1_in_anchor_init(ux1_in_anchor *a, uint32_t rate) { *a = (ux1_in_anchor){.rate = rate}; }
+
+uint64_t ux1_in_anchor_next(ux1_in_anchor *a, uint64_t n, int count) {
+    uint64_t at = a->pos, nominal = ux1_frame_pos(a->rate, n + 1);
+    if (count >= 0) {
+        a->pos += (uint64_t)count;
+        a->offset = (int64_t)(a->pos - nominal);
+    } else {
+        a->pos = nominal + (uint64_t)a->offset;
+    }
+    return at;
+}
+
 int ux1_acct_init(ux1_acct *a, uint64_t frames) {
     a->frames = frames;
     a->flags = calloc(frames ? frames : 1, sizeof *a->flags);
@@ -20,14 +33,23 @@ void ux1_acct_mark(ux1_acct *a, uint64_t n, uint8_t flag) {
     if (n < a->frames) atomic_fetch_or_explicit(&a->flags[n], flag, memory_order_relaxed);
 }
 
+int ux1_acct_has(const ux1_acct *a, uint64_t n, uint8_t flag) {
+    return n < a->frames && (atomic_load_explicit(&a->flags[n], memory_order_relaxed) & flag);
+}
+
+int ux1_acct_clean(const ux1_acct *a, uint64_t n) {
+    return n < a->frames && atomic_load_explicit(&a->flags[n], memory_order_relaxed) == UX1_FR_DONE;
+}
+
 ux1_acct_totals ux1_acct_count(const ux1_acct *a, uint64_t frames) {
     ux1_acct_totals t = {0};
     for (uint64_t n = 0; n < frames && n < a->frames; n++) {
         uint8_t f = atomic_load_explicit(&a->flags[n], memory_order_relaxed);
         if (f & UX1_FR_FAILED) t.failed++;
-        else if (f & UX1_FR_DONE) t.transferred++;
-        else t.missed++;
-        if (f & UX1_FR_LATE) t.late++;
+        else if (f & UX1_FR_DONE) {
+            t.transferred++;
+            if (f & UX1_FR_LATE) t.late++;
+        } else t.missed++;
     }
     return t;
 }

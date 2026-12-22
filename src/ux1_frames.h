@@ -14,6 +14,20 @@ static inline int ux1_frame_len(uint32_t rate, uint64_t n) {
     return (int)(ux1_frame_pos(rate, n + 1) - ux1_frame_pos(rate, n));
 }
 
+// Sample positions of IN packets. The device picks its own 44/45 pattern, so
+// positions follow the actual sizes, and are re-anchored to the frame index
+// after a lost packet (which can be off by one sample).
+typedef struct {
+    uint32_t rate;
+    uint64_t pos;
+    int64_t offset;  // device position minus nominal position
+} ux1_in_anchor;
+
+void ux1_in_anchor_init(ux1_in_anchor *a, uint32_t rate);
+// Returns the first sample position of frame `n` and moves on to n + 1. Call it
+// for every frame in order; `count` is the samples received, or -1 if lost.
+uint64_t ux1_in_anchor_next(ux1_in_anchor *a, uint64_t n, int count);
+
 // ---------------------------------------------------------------------------
 // Accounting: one flag byte per frame of the run, safe to update from two threads.
 
@@ -24,6 +38,7 @@ typedef struct {
     _Atomic uint8_t *flags;
 } ux1_acct;
 
+// `late` frames are part of `transferred`; the other three add up to the run.
 typedef struct {
     uint64_t transferred, failed, missed, late;
 } ux1_acct_totals;
@@ -31,6 +46,8 @@ typedef struct {
 int ux1_acct_init(ux1_acct *a, uint64_t frames);  // 0, or -1 when out of memory
 void ux1_acct_free(ux1_acct *a);
 void ux1_acct_mark(ux1_acct *a, uint64_t n, uint8_t flag);
+int ux1_acct_has(const ux1_acct *a, uint64_t n, uint8_t flag);
+int ux1_acct_clean(const ux1_acct *a, uint64_t n);  // transferred, on time
 // Counts the first `frames` frames of the run. Unmarked frames are missed.
 ux1_acct_totals ux1_acct_count(const ux1_acct *a, uint64_t frames);
 

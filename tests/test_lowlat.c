@@ -3,6 +3,7 @@
 // monitoring chain. No hardware.
 #include "ux1_dropout.h"
 #include "ux1_frames.h"
+#include "ux1_loopback.h"
 #include "ux1_monitor.h"
 #include "ux1_protocol.h"
 #include "ux1_signal.h"
@@ -145,6 +146,20 @@ static void test_frames(void) {
     ux1_acct_free(&a);
 }
 
+static void test_in_anchor(void) {
+    // The device's 45-sample packets fall on other frames than ours (phase 7).
+    ux1_in_anchor a;
+    ux1_in_anchor_init(&a, 44100);
+    uint64_t truth = 0;
+    for (uint64_t n = 0; n < 60000; n++) {
+        int k = ux1_frame_len(44100, n + 7), lost = n % 1000 == 500 || (n > 30000 && n < 30200);
+        uint64_t at = ux1_in_anchor_next(&a, n, lost ? -1 : k);
+        if (llabs((long long)(at - truth)) > 1) CHECK(!"anchor drifted");
+        if (n < 500) CHECK(at == truth);
+        truth += (uint64_t)k;
+    }
+}
+
 static void test_clock(void) {
     // The bus runs 180 ppm fast against the host; readings are up to 200 us late, some far worse.
     const double ns = 1e6 * (1 - 180e-6);
@@ -282,14 +297,52 @@ static void test_probe(void) {
     CHECK(ux1_probe_find(&r, x, burst, LEN, LAG) == 0 && !r.found);
 }
 
+// ---------------------------------------------------------------------------
+// 4.1 Loopback signal and verdict
+
+static void test_loopback(void) {
+    ux1_loop_signal s;
+    CHECK(ux1_loop_render(&s, 44100, 5, -32) == 0 && s.len == 220500 && s.clicks1 == 4 && s.clicks2 == 4);
+    double peak = 0, step = 0;
+    for (size_t i = 0; i < s.len; i++) {
+        peak = fmax(peak, fabs(s.samples[i]));
+        if (i) step = fmax(step, fabs(s.samples[i] - s.samples[i - 1]));
+    }
+    CHECK(peak <= pow(10, -32 / 20.0) && step < peak * 0.08);  // fades: no jumps
+    float *x = calloc(s.len, sizeof *x);
+    enum { CLEAN, SHIFT2, LOSE_MS, NO_TONE, SILENT, KINDS };
+    for (int kind = 0; kind < KINDS; kind++) {
+        for (size_t i = 0; i < s.len; i++) {
+            size_t d = 153 + (kind == SHIFT2 && i > s.part2 + 2000 ? 44 : 0);
+            double v = i >= d ? s.samples[i - d] * 15.8 : 0;
+            if (kind == LOSE_MS && i >= 100000 && i < 100044) v = 0;
+            if (kind == NO_TONE && i > s.tone_start && i < s.part2 + 1000) v = 0;
+            if (kind == SILENT) v = 0;
+            x[i] = (float)(v + noise(0.0003));
+        }
+        ux1_loop_result r;
+        CHECK(ux1_loop_evaluate(&r, &s, x) == 0);
+        const char *f = ux1_loop_fault(&r);
+        if (kind == CLEAN) CHECK(!f && r.min == 153 && r.max == 153 && r.shift == 0 && r.detected == 8);
+        if (kind == SHIFT2) CHECK(f && strstr(f, "delay") && r.shift == 44);
+        if (kind == LOSE_MS) CHECK(f && r.dropouts == 1 && fabs(r.first_dropout_s - 100000 / 44100.0) < 0.003);
+        if (kind == NO_TONE) CHECK(f && strstr(f, "tone"));
+        if (kind == SILENT) CHECK(f && !r.signal_found);
+    }
+    free(x);
+    ux1_loop_free(&s);
+}
+
 int main(void) {
     srand(1);
     test_protocol();
     test_frames();
+    test_in_anchor();
     test_clock();
     test_dropout();
     test_monitor();
     test_probe();
+    test_loopback();
     printf("test_lowlat: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }
