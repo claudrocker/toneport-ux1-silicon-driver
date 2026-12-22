@@ -21,7 +21,7 @@ LIBUSB_LIBS   = $(shell pkg-config --libs libusb-1.0)
 
 .PHONY: all test clean
 
-all: $(BUILD)/ux1-discover $(BUILD)/ux1-capture $(BUILD)/ux1-play
+all: $(BUILD)/ux1-discover $(BUILD)/ux1-capture $(BUILD)/ux1-play $(BUILD)/ux1-lowlat
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -34,6 +34,9 @@ $(BUILD)/ux1-capture: tools/ux1-capture.c $(USB) $(AUDIO) src/*.h | $(BUILD)
 
 $(BUILD)/ux1-play: tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) $(LIBUSB_CFLAGS) tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
+
+$(BUILD)/ux1-lowlat: tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_protocol.c src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_protocol.c $(LDFLAGS) $(DARWIN_LIBS) -o $@
 
 $(BUILD)/test_descriptor: tests/test_descriptor.c $(CORE) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) -DFIXTURE_DIR='"fixtures"' tests/test_descriptor.c $(CORE) $(LDFLAGS) -o $@
