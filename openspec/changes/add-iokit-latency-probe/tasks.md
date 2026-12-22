@@ -32,7 +32,7 @@ Hardware tasks are grouped by cabling. Nothing audible and no timed capture runs
 ## 5. Live monitoring (guitar and headphones)
 
 - [x] 5.1 Add `--monitor` with the cable check, gain, limiter, runaway stop and total latency in the report.
-- [ ] 5.2 Before the user puts the headphones on, check that monitoring refuses to start with the loopback cable on each output that can be reached.
+- [x] 5.2 Before the user puts the headphones on, check that monitoring refuses to start with the loopback cable on each output that can be reached.
 - [ ] 5.3 With guitar and headphones, set a comfortable gain starting from −20 dB.
 - [ ] 5.4 Listening test (H5): the user plays at 4 to 6 settings in a hidden order, from the confirmed minimum to about 24 ms of host delay, and rates each one before the values are revealed. Record the answers in `docs/runs/listening-notes.md`.
 
