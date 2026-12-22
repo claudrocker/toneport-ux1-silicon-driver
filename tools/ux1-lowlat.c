@@ -423,15 +423,17 @@ static void json_run(const run_report *r, const ux1_format *fmt) {
             printf("\"round_trip_%s\":{", u ? "ms" : "samples");
             for (int i = 0; i < 4; i++) {
                 if (i) printf(",");
-                json_num(names[i], l->detected ? (u ? to_ms(fmt, v[i]) : v[i]) : NAN);
+                json_num(names[i], l->signal_found && l->detected ? (u ? to_ms(fmt, v[i]) : v[i]) : NAN);
             }
             printf("},");
         }
         json_num("peak_dbfs", ux1_dbfs(l->peak));
         printf(",");
         json_num("floor_dbfs", ux1_dbfs(l->floor_rms));
-        printf(",\"dropouts\":%d,", l->dropouts);
-        json_num("first_dropout_s", l->dropouts ? l->first_dropout_s : NAN);
+        // Without a returned signal, delays and dropouts would only describe noise.
+        if (l->signal_found) printf(",\"dropouts\":%d,", l->dropouts);
+        else printf(",\"dropouts\":null,");
+        json_num("first_dropout_s", l->signal_found && l->dropouts ? l->first_dropout_s : NAN);
         printf("}");
     }
     printf(",\"clean\":%s,", r->reason[0] ? "false" : "true");
@@ -464,23 +466,25 @@ static void print_run(const run_report *r, const ux1_format *fmt) {
         const ux1_loop_result *l = &r->loop;
         printf("  Clicks:     %d sent, %d detected, %d stray (peak %.2f dBFS, floor %.2f dBFS rms)\n", l->sent,
                l->detected, l->stray, ux1_dbfs(l->peak), ux1_dbfs(l->floor_rms));
-        if (l->detected)
+        if (l->signal_found && l->detected)
             printf("  Round trip: min %.0f, median %.1f, max %.0f samples = %.3f / %.3f / %.3f ms; shift %+.1f samples\n",
                    l->min, l->median, l->max, to_ms(fmt, l->min), to_ms(fmt, l->median), to_ms(fmt, l->max), l->shift);
-        if (l->dropouts)
-            printf("  Dropouts:   %d, the first at %.3f s\n", l->dropouts, l->first_dropout_s);
-        else printf("  Dropouts:   0\n");
         if (!l->signal_found)
             printf("  No loopback signal was detected: check the cable from a UX1 output to the instrument input.\n");
+        else if (l->dropouts)
+            printf("  Dropouts:   %d, the first at %.3f s\n", l->dropouts, l->first_dropout_s);
+        else printf("  Dropouts:   0\n");
     }
     printf("  Verdict:    %s%s\n", r->reason[0] ? "NOT CLEAN: " : "clean", r->reason);
 }
 
 static void print_line(const run_report *r, const ux1_format *fmt) {
-    printf("  %2d + %-2d = %2d ms  %-9s  lead %6.3f ms  wake %6.3f ms  round trip %6.3f ms  dropouts %d%s%s\n",
-           r->set.period, r->set.safety, r->set.period + r->set.safety, r->reason[0] ? "NOT CLEAN" : "clean",
-           r->ll.min_out_lead_ms, r->ll.worst_wake_ms, to_ms(fmt, r->loop.median), r->loop.dropouts,
-           r->reason[0] ? "  " : "", r->reason);
+    printf("  %2d + %-2d = %2d ms  %-9s  lead %6.3f ms  wake %6.3f ms", r->set.period, r->set.safety,
+           r->set.period + r->set.safety, r->reason[0] ? "NOT CLEAN" : "clean", r->ll.min_out_lead_ms,
+           r->ll.worst_wake_ms);
+    if (r->complete && r->loop.signal_found)
+        printf("  round trip %6.3f ms  dropouts %d", to_ms(fmt, r->loop.median), r->loop.dropouts);
+    printf("%s%s\n", r->reason[0] ? "  " : "", r->reason);
     fflush(stdout);
 }
 

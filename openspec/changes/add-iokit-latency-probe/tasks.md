@@ -24,7 +24,7 @@ Hardware tasks are grouped by cabling. Nothing audible and no timed capture runs
 ## 4. Engine and measurements (loopback cable, headphones off)
 
 - [x] 4.1 Add `src/ux1_lowlat.{h,c}` and the loopback run in `ux1-lowlat`: clicks, tone, clicks; accounting, margins, verdict, text and JSON reports, argument checks, and `--load`. A run at 4+8 ms is clean.
-- [ ] 4.2 Prove that the checks catch real faults: stall the processing thread and the USB thread on purpose (test-only option) and confirm the late, missed, silence and dropout results. Check the "no loopback signal" status with the cable out.
+- [x] 4.2 Prove that the checks catch real faults: stall the processing thread and the USB thread on purpose (test-only option) and confirm the late, missed, silence and dropout results. Check the "no loopback signal" status with the cable out.
 - [x] 4.3 Measure the round trip at alternate setting 2 in 10 restarts (H3), and once at each of alternate settings 1, 3 and 4.
 - [x] 4.4 Add `--sweep` (D9) and run it at alternate setting 2.
 - [x] 4.5 Confirm the lowest clean setting with 3 × 30 s idle and 3 × 30 s with `--load` (H4), stepping up if it fails. Finish with one 5-minute run at the confirmed setting. Save the reports in `docs/runs/`.
