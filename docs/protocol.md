@@ -70,6 +70,61 @@ With a guitar played on the instrument input (task 7.3, reports `runs/7.3-input-
 
 Input selection is therefore confirmed by contrast: the guitar shows up only in the sources that include the instrument input.
 
+## Playback
+
+Verified with `build/ux1-play` (OpenSpec change `add-playback-probe`), 2026-12-22, same Mac and hub. "Loopback" means a guitar cable from the rear "Analog Outs 2" jack to the instrument input. What the user heard is in [`runs/listening-notes.md`](runs/listening-notes.md).
+
+### Output format per alternate setting
+
+**P1: confirmed.** Each alternate setting's OUT stream uses the same format as its IN stream. A 440 Hz tone sent at −32 dBFS came back at 440 Hz:
+
+| Alt | OUT format | Tone returned | Report |
+|---|---|---|---|
+| 1 | 48 kHz, 16-bit, stereo | 440.01 Hz | [report](runs/p1-alt1-tone.txt) |
+| 2 | 44.1 kHz, 16-bit, stereo | 440.00 Hz | [report](runs/p1-alt2-tone.txt) |
+| 3 | 48 kHz, 24-bit packed, stereo | 439.99 Hz | [report](runs/p1-alt3-tone.txt) |
+| 4 | 44.1 kHz, 24-bit packed, stereo | 440.01 Hz | [report](runs/p1-alt4-tone.txt) |
+
+- **Loop gain:** the signal comes back about 24 dB hotter than it was sent, on R (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
+- The returned level wanders slowly by a few tenths of a dB, equally on L and R and at 16 and 24 bit, so it is not a format problem.
+
+### Channels and monitoring
+
+- **P3: confirmed.** OUT channel 0 is the left ear and channel 1 the right ([left](runs/p3-alt2-left.txt), [right](runs/p3-alt2-right.txt)). The rear jack labelled "Analog Outs 2" carries the right channel: only a right-channel tone came back from it ([left](runs/p1-which-output-left.txt), [right](runs/p1-which-output-right.txt)).
+- **P4: no hardware monitoring was heard** at any alternate setting while a guitar was played (`runs/p4-alt1-monitoring.txt` to `runs/p4-alt4-monitoring.txt`). This includes the 24-bit settings, where a comment in the Linux driver suggested it might exist. To hear yourself, the audio has to go through the host.
+
+### Pacing
+
+**P2: confirmed.** Fixed host pacing (44/45 frames per packet at 44.1 kHz) is enough. In three 30 s runs the click delay moved by at most 1 frame from first to last, with 0 failed packets ([1](runs/p5-alt2-clicks-run1.txt), [2](runs/p5-alt2-clicks-run2.txt), [3](runs/p5-alt2-clicks-run3.txt)). The device follows the USB frame clock and needs no host feedback.
+
+### Round-trip latency
+
+**P5: fixed within a run; the absolute value is known only to about 1–2 ms.**
+- The usual measured delay (OUT packet → DAC → cable → ADC → IN packet) is 153–154 frames, **about 3.5 ms**: 13 of 14 restarts ([data](runs/p5-alt2-restarts.jsonl)), the other one being 4.5 ms.
+- Across all runs the starting value ranged from about 1.5 to 5.5 ms, always in steps of a whole USB frame (44 samples). Steps like these come from the OUT and IN streams not starting on the same bus frame, which libusb does not report, and not from the device.
+- Settling the exact figure needs USB frame numbers from IOKit.
+
+### Queue depth
+
+**P6: refuted for libusb.** Packets were never reported as failed, yet short queues silently skipped bus time. That shows up as slip against the wall clock and as jumps in the click delay:
+
+| Queue (transfers × packets) | Result |
+|---|---|
+| 64 ms (8×8) | clean, 3 × 30 s ([report](runs/p5-alt2-clicks-run2.txt)) |
+| 32 ms (8×4) | clean, 12 s ([report](runs/p6-queue-8x4-12s.txt)) |
+| **24 ms (6×4)** | **clean, 12 s; the smallest clean queue** ([report](runs/p6-queue-6x4-12s.txt)) |
+| 16 ms (4×4, 8×2, 2×8) | jumps of 1–2 ms in 2 of 4 runs ([4×4, 5 s](runs/p6-queue-4x4.txt), [4×4, 12 s](runs/p6-queue-4x4-12s.txt), [8×2](runs/p6-queue-8x2-12s.txt), [2×8](runs/p6-queue-2x8.txt)) |
+| 8 ms (4×2, 8×1, 2×4) | jumps in 3 of 4 runs ([4×2, 5 s](runs/p6-queue-4x2.txt), [4×2, 12 s](runs/p6-queue-4x2-12s.txt), [8×1](runs/p6-queue-8x1.txt), [2×4](runs/p6-queue-2x4.txt)) |
+| 6 ms and less | unusable: up to half of the bus time is lost ([2×3](runs/p6-queue-2x3.txt), [2×2](runs/p6-queue-2x2.txt), [2×1](runs/p6-queue-2x1.txt)) |
+
+The cause of the hard limit is libusb, not the device or the hub: on macOS it schedules every isochronous submission at least 4 bus frames ahead (`submit_iso_transfer` in libusb 1.0.30). The occasional jumps at 8–16 ms are probably scheduling delays in the probe, an ordinary process without real-time priority; that has not been verified.
+
+### What this means for the driver
+
+- The device's own share is small, about 3.5 ms. **Host buffering dominates**: a 24 ms queue alone is already too much for playing live.
+- libusb is therefore not a good base for the low-latency path. Scheduling isochronous transfers directly through IOKit, from a real-time thread, should allow much shorter queues, but how short is not yet known. `add-coreaudio-driver` should measure it first.
+- A driver must check bus frame continuity itself. Failed-packet counts do not reveal underruns.
+
 ## Pitfalls observed
 
 - **A plug that is not fully seated** (an L-shaped jack) produced 50 Hz mains hum with odd harmonics (150/250 Hz) at about −46 dBFS on R, and no string signal at all (`runs/unseated-plug-sweep-*.txt`). If the captured signal is only steady hum, check the cable first.
@@ -77,5 +132,5 @@ Input selection is therefore confirmed by contrast: the guitar shows up only in 
 ## Still open
 
 - **Reported delay:** the user heard a small delay between playing and hearing. They have heard the same on other audio interfaces on Windows, where installing ASIO4ALL removed it. In other words, it is monitoring latency, not an artifact of the captured audio (L/R lag is 0, see H6). The probe keeps 64 ms of USB buffering, which is fine for recording. The Core Audio driver must instead use small buffers and have a measurable latency target.
-- **Hardware monitoring, LED control and mic gain readout** were not explored.
+- **LED control and mic gain readout** were not explored.
 - **Meaning of the firmware byte `0xc0`:** whether it encodes a version such as 1.92 is unknown.

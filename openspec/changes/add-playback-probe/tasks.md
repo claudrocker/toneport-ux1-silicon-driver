@@ -102,25 +102,25 @@ Each run is saved under `docs/runs/` with the prefix `p<N>-`. Headphones on the 
 - [x] 7.2 P3 and listening check. First play a −30 dBFS 440 Hz tone, with the headphones held away from the ears, then on both channels, left only and right only. Then play a WAV file (a short tone file or music) at default attenuation.
 
   Record: the channel mapping, and that the sound is clean and in tune.
-- [ ] 7.3 P1 output format. Guitar cable from a UX1 output to the instrument input. Run a 5 s loopback tone (440 Hz, −20 dBFS) at alts 1–4.
+- [x] 7.3 P1 output format. Guitar cable from a UX1 output to the instrument input. Run a 5 s loopback tone (440 Hz, −20 dBFS) at alts 1–4.
 
   Record: the returned frequency per alt (within 1% of 440 Hz), its level, and which channel carries it.
-- [ ] 7.4 P5 and P2 latency and pacing. Run a 30 s loopback click train at alt 2 with the default queue, three times.
+- [x] 7.4 P5 and P2 latency and pacing. Run a 30 s loopback click train at alt 2 with the default queue, three times.
 
   Record: minimum, median and maximum delay per run, and the spread between runs. P2 holds if max − min ≤ 1 ms within each run and 0 packets fail.
-- [ ] 7.5 P6 queue depth. Run a 10 s loopback click train at alt 2 with these queues (transfers × packets): 8×8, 4×4, 2×8, 4×2, 8×1, 2×4, 2×3, 2×2, 2×1.
+- [x] 7.5 P6 queue depth. Run a 10 s loopback click train at alt 2 with these queues (transfers × packets): 8×8, 4×4, 2×8, 4×2, 8×1, 2×4, 2×3, 2×2, 2×1.
 
   Record: failed OUT/IN packets, slip and the delays for each queue. The smallest queue with 0 failures, no slip beyond scheduling jitter and a delay spread ≤ 1 ms goes into the findings.
 
 ## 8. Documentation
 
-- [ ] 8.1 Extend `docs/protocol.md` with a playback section:
+- [x] 8.1 Extend `docs/protocol.md` with a playback section:
   - P1–P6 results, each linked to its `docs/runs/p*` report;
   - output format per alt, pacing, channel mapping, hardware monitoring, the device's round-trip latency and the smallest clean queue;
   - what this means for the driver's latency budget.
 
   Verify: every claim points to an existing report.
-- [ ] 8.2 Update `README.md`:
+- [x] 8.2 Update `README.md`:
   - status table (`add-playback-probe` done);
   - `ux1-play` usage, with a headphone-safety note and the loopback cable setup;
   - exit statuses.
