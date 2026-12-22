@@ -39,6 +39,8 @@ Transfers for both directions are submitted well ahead, on explicit frames: OUT 
 
 The queues were first 128 ms (OUT) and 96 ms (IN) deep. One 40 s monitoring run then missed 14 IN frames and no OUT frame. Stalling the USB thread for 110 ms on purpose gives the same pattern (23 IN missed, no OUT missed), so a hold-up of that length is the likely cause. At 256 ms, stalls of 110 and 230 ms are clean in both directions. The report now gives the longest time between refills.
 
+The kernel sometimes publishes a packet's byte count several ms late although the data arrived on time. Arrival is therefore detected from the data: each IN buffer starts as a known pattern, and the inferred length is checked against the count at completion.
+
 **Gate result (2026-12-22, details in `docs/protocol.md`):**
 - H1 holds. Audio written up to the start of its frame is sent; audio written after it is lost, although USB still reports success.
 - H2 holds in part. IN data arrives about 0.4 ms after its frame starts, but `updateFrequency` = 1 is not honored: frame-list counts appear only when the whole transfer ends. One-frame IN transfers solve this and keep the deep queue, so the planned fallback (short transfers in both directions, data taken from completions) was not needed.

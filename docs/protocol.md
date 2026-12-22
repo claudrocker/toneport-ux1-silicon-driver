@@ -133,12 +133,31 @@ Verified with a throwaway spike (OpenSpec change `add-iokit-latency-probe`), 202
 - **H2: confirmed for the data, refuted for the frame list.** Each IN packet arrives about 0.4 ms after its frame starts. However, `updateFrequency` = 1 is not honored: the byte counts of all packets appear only when the whole transfer ends, up to 7 ms later with 8-frame transfers. IN transfers of one frame avoid this ([data](runs/h2-in-visibility.txt)).
 - **Bus clock:** `GetBusFrameNumberWithTime` returns the current time with a truncated frame number, so a pair is off by up to 1 ms (the header promises 200 µs). Polling for the moment when the frame number changes is accurate to about 3 µs.
 
+- **Late byte counts:** now and then the kernel publishes a packet's byte count up to about 5 ms late, although the data arrived on time. The engine therefore fills each IN buffer with a known pattern, detects arrival from the data itself, and checks the length against the count when the transfer completes.
+- **H3: confirmed.** Ten restarts gave a round trip of 153-154 samples (3.469-3.492 ms) once the host delay is subtracted ([data](runs/4.3-restarts.jsonl)). It was 3.375 ms at 48 kHz and 3.492 ms at alternate setting 4. This is the delay of the UX1 and the USB bus.
+- **H4: confirmed.** The lowest setting tried, period 1 ms + safety 1 ms = **2 ms of host delay**, was clean in 3 x 30 s idle, 3 x 30 s with every core busy ([idle](runs/4.5-confirm-1+1-idle.txt), [load](runs/4.5-confirm-1+1-load.txt)) and one [5-minute run](runs/4.5-confirm-1+1-5min.txt): 300,000 frames each way with no loss. Margins in that run: input arrived at least 0.537 ms before the end of its frame, output was written at least 0.477 ms before its frame, and the worst wake-up was 0.400 ms late. The smallest clean queue through libusb was 24 ms.
+- **H5: not decided.** In a [blind test](runs/listening-notes.md) the player rated totals of 5.5 and 9.5 ms as immediate (5 of 5), but also 27.5 ms; 15.5 and 21.5 ms got a 4. Every setting was comfortable, and the ratings do not follow the delay.
+- **Queue depth:** with 96 ms of IN transfers queued, a monitoring run missed 14 input frames, most likely because the thread that refills the queues was held up. Both queues are now 256 ms deep and survive stalls of 230 ms ([data](runs/5.3-input-queue-stall.txt)). Depth adds no latency.
+
+### Target for the Core Audio driver
+
+This is an **estimate** until the driver exists. The measured margins suggest safety offsets of about 1 ms (44 frames at 44.1 kHz) for input and for output, plus the 3.47 ms of the UX1 and the bus as reported latency. A client adds its own I/O buffer once in each direction:
+
+| Client buffer (44.1 kHz) | Buffers | Safety offsets | UX1 and bus | Estimated round trip |
+|---|---|---|---|---|
+| 32 frames | 1.5 ms | 2 ms | 3.5 ms | 6.9 ms |
+| 64 frames | 2.9 ms | 2 ms | 3.5 ms | 8.4 ms |
+| 128 frames | 5.8 ms | 2 ms | 3.5 ms | 11.3 ms |
+| 256 frames | 11.6 ms | 2 ms | 3.5 ms | 17.1 ms |
+
+The driver will run inside Core Audio's own processes, so its safety offsets have to be measured again there.
+
 ## Pitfalls observed
 
 - **A plug that is not fully seated** (an L-shaped jack) produced 50 Hz mains hum with odd harmonics (150/250 Hz) at about −46 dBFS on R, and no string signal at all (`runs/unseated-plug-sweep-*.txt`). If the captured signal is only steady hum, check the cable first.
 
 ## Still open
 
-- **Reported delay:** the user heard a small delay between playing and hearing. They have heard the same on other audio interfaces on Windows, where installing ASIO4ALL removed it. In other words, it is monitoring latency, not an artifact of the captured audio (L/R lag is 0, see H6). The probe keeps 64 ms of USB buffering, which is fine for recording. The Core Audio driver must instead use small buffers and have a measurable latency target.
+- **Reported delay:** with the 64 ms of USB buffering of the first probes, the user heard a small delay between playing and hearing. The low-latency path brings the total down to 5.5 ms in our own tool. What an application gets is still to be measured with the Core Audio driver.
 - **LED control and mic gain readout** were not explored.
 - **Meaning of the firmware byte `0xc0`:** whether it encodes a version such as 1.92 is unknown.
