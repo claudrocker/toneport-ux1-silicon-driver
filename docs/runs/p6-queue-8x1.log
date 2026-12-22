@@ -1,0 +1,10 @@
+ux1-play: opened TonePort UX1 at bus 1 port 1.3
+ux1-play: configuration 1 set, interface 0 claimed
+ux1-play: alternate setting 2 selected
+ux1-play: init: device clock set (0x80c6 <- 1797965421)
+ux1-play: init: device enabled (0x0301)
+ux1-play: init: input source 'instrument' selected (0x0b01)
+ux1-play: loopback: the cable must run from a UX1 output to the instrument input; headphones off
+ux1-play: waiting 1 s for the device to settle
+ux1-play: streaming up to 5 s at alt 2...
+ux1-play: device idle: alternate setting 0, interface released

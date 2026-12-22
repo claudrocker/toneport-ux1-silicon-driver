@@ -1,0 +1,13 @@
+TonePort UX1 loopback test
+  Device:     firmware 192 (0xc0), serial 1519786
+  Alt:        2, 44100 Hz, 16-bit, 2 ch
+  Source:     440.00 Hz tone, -40.0 dBFS, channel left
+  Queue:      8 transfers x 8 packets = 64 ms
+  Duration:   2.000 s bus time, 2.00 s wall
+  OUT:        2000 packets, 0 failed, 88200 frames
+  Frame rate: 44100.2/s measured, 44100/s expected (OUT slip -0.0 ms)
+  IN:         2000 packets, 0 empty, 0 failed, 88200 frames (slip -0.1 ms)
+  Channel L:  peak  -85.15 dBFS, rms  -96.92 dBFS, floor  -96.69 dBFS, dominant 9469.96 Hz
+  Channel R:  peak  -65.96 dBFS, rms  -79.23 dBFS, floor  -79.38 dBFS, dominant 6897.26 Hz
+  No loopback signal was detected: check the cable from a UX1 output to the instrument input.
+  Result:     no loopback signal

@@ -10,15 +10,15 @@ Development is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpe
 |------|--------|-------|
 | Detect the device and validate its USB layout | `add-device-discovery` | done |
 | Initialize the device and capture audio | `add-protocol-probe` | done |
-| Play audio | `add-playback-probe` | planned |
+| Play audio | `add-playback-probe` | done |
 | Core Audio driver (AudioServerPlugIn) | `add-coreaudio-driver` | planned |
 
 ## Build
 
-Requires the Xcode Command Line Tools (`xcode-select --install`) and libusb for `ux1-capture` (`brew install libusb pkg-config`). `ux1-discover` uses only system frameworks.
+Requires the Xcode Command Line Tools (`xcode-select --install`) and libusb for `ux1-capture` and `ux1-play` (`brew install libusb pkg-config`). `ux1-discover` uses only system frameworks.
 
 ```sh
-make            # builds build/ux1-discover and build/ux1-capture
+make            # builds ux1-discover, ux1-capture and ux1-play in build/
 make test       # runs the unit tests (no hardware needed)
 make test SAN=1 # same, with AddressSanitizer + UBSan
 make clean
@@ -70,6 +70,31 @@ Takes **exclusive control** of the UX1, initializes it, records audio to a WAV f
 The instrument input arrives on the **right** channel at full level, and about 24 dB lower on the left. See [`docs/protocol.md`](docs/protocol.md) for every verified finding and its evidence.
 
 Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy (another app holds the device: close it) · `5` streaming ran but no audio data arrived.
+
+## `ux1-play`
+
+Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) through the UX1, or runs a loopback test. Like `ux1-capture`, it takes exclusive control and always returns the device to idle.
+
+> **Mind your ears:** loudness depends only on the samples sent. Tones default to −20 dBFS and WAV files are attenuated by 12 dB. Start with the headphones off your ears.
+
+```sh
+./build/ux1-play --tone 440 --level -30                   # 5 s, alt 2, both ears
+./build/ux1-play --tone 440 --level -30 --channel left    # both | left | right
+./build/ux1-play --wav song.wav --seconds 60              # alt chosen from the file's rate and depth
+./build/ux1-play --wav song.wav --atten 20                # quieter (0-60 dB)
+```
+
+**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal comes back about 24 dB hotter, so use a low level.
+
+```sh
+./build/ux1-play --loopback --level -32                   # click train: round-trip latency
+./build/ux1-play --loopback --tone 440 --level -32        # returned frequency and level
+./build/ux1-play --loopback --level -32 --xfers 6 --pkts 4 -o back.wav --json   # 24 ms queue
+```
+
+With short queues, look at the frame rate, the slip and the delay spread: on macOS an underrun is not reported as a failed packet.
+
+Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy · `5` no audio data arrived · `6` no loopback signal detected.
 
 ## Layout
 
