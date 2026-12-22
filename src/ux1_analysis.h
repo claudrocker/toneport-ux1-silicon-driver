@@ -77,7 +77,8 @@ enum {
     UX1_EXIT_ERROR = 1,
     UX1_EXIT_NOT_FOUND = 2,
     UX1_EXIT_BUSY = 4,
-    UX1_EXIT_NO_AUDIO = 5
+    UX1_EXIT_NO_AUDIO = 5,
+    UX1_EXIT_NO_LOOPBACK = 6
 };
 
 // Outcome of a capture that reached streaming: error wins, then "no audio

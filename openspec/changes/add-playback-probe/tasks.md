@@ -2,7 +2,7 @@
 
 ## 1. Build scaffolding
 
-- [ ] 1.1 Extend the `Makefile`:
+- [x] 1.1 Extend the `Makefile`:
   - add `build/ux1-play`, linked with libusb the same way as `ux1-capture`;
   - add `build/test_playback`, portable core only;
   - make `make test` run all three test binaries.
@@ -11,7 +11,7 @@
 
 ## 2. Signal core (portable)
 
-- [ ] 2.1 Implement `src/ux1_signal.{h,c}`:
+- [x] 2.1 Implement `src/ux1_signal.{h,c}`:
   - a sine generator with a level in dBFS peak;
   - a channel mask (both, left, right);
   - raised-cosine fades: 20 ms in, and an out-fade that can be started at any frame;
@@ -22,13 +22,13 @@
   - left-only output has every right sample equal to zero;
   - the first and last frames of a faded signal are 0, and the envelope reaches full level after 20 ms;
   - 16-bit and 24-bit encoding of known values gives the exact expected bytes, including clamping at ±full scale.
-- [ ] 2.2 Add the click train: a 1 ms raised-cosine pulse every 250 ms, recording the sent frame index of each onset.
+- [x] 2.2 Add the click train: a 1 ms raised-cosine pulse every 250 ms, recording the sent frame index of each onset.
 
   Verify: unit tests check the pulse spacing (11,025 frames at 44.1 kHz, 12,000 at 48 kHz), the peak level, silence between pulses, and the recorded onset indexes.
 
 ## 3. WAV reader (portable)
 
-- [ ] 3.1 Add a streaming PCM WAV reader to `src/ux1_wav.{h,c}`:
+- [x] 3.1 Add a streaming PCM WAV reader to `src/ux1_wav.{h,c}`:
   - RIFF chunk walk that skips unknown chunks;
   - PCM and WAVE_FORMAT_EXTENSIBLE-PCM, 16/24-bit, 1 or 2 channels;
   - specific error messages for anything else;
@@ -43,7 +43,7 @@
 
 ## 4. Click detection (portable)
 
-- [ ] 4.1 Implement `src/ux1_latency.{h,c}`:
+- [x] 4.1 Implement `src/ux1_latency.{h,c}`:
   - DC block, noise floor from the audio before the first click, and the threshold max(floor × 8, peak × 0.25);
   - onset detection with a 100 ms hold-off;
   - pairing each onset with the latest click sent within 0–200 ms;
@@ -58,9 +58,10 @@
 
 ## 5. Stream layer
 
-- [ ] 5.1 Extend `src/ux1_stream.{h,c}`:
+- [x] 5.1 Extend `src/ux1_stream.{h,c}`:
   - an `out_fill` callback that writes real audio into every OUT packet, and whose 0 return ends the run after queued packets complete;
-  - a `capture` flag, so playback-only runs have no IN stream;
+  - a `no_capture` flag, so playback-only runs have no IN stream;
+  - the slip of each direction against wall-clock time (design D1);
   - `num_xfers` and `pkts_per_xfer` (0 means 8 and 8);
   - the stop condition counted on IN or OUT bus packets.
 
@@ -109,7 +110,7 @@ Each run is saved under `docs/runs/` with the prefix `p<N>-`. Headphones on the 
   Record: minimum, median and maximum delay per run, and the spread between runs. P2 holds if max − min ≤ 1 ms within each run and 0 packets fail.
 - [ ] 7.5 P6 queue depth. Run a 10 s loopback click train at alt 2 with these queues (transfers × packets): 8×8, 4×4, 2×4, 2×2, 2×1.
 
-  Record: failed OUT/IN packets and the delays for each queue. The smallest queue with 0 failures goes into the findings.
+  Record: failed OUT/IN packets, slip and the delays for each queue. The smallest queue with 0 failures, no slip beyond scheduling jitter and a delay spread ≤ 1 ms goes into the findings.
 
 ## 8. Documentation
 

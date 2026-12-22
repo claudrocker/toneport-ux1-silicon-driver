@@ -32,15 +32,17 @@ See proposal.md for the motivation. Current state, from `add-protocol-probe` and
 | P3 | OUT channel 0 is the left ear and channel 1 the right | The user listens to left-only and right-only tones |
 | P4 | The UX1 has no hardware monitoring at 16 bit (and maybe at 24 bit) | Guitar plugged in, headphones on, silence playing at each alt: does the user hear the guitar? |
 | P5 | The device's own round-trip latency is small and fixed | Loopback click delays, repeated over several runs and queue depths |
-| P6 | Small queues (down to 2 × 1 ms) stream without failed packets through the hub | Loopback with decreasing queue depth: failed OUT and IN packet counts |
+| P6 | Small queues (down to 2 × 1 ms) stream without failed packets through the hub | Loopback with decreasing queue depth: failed OUT and IN packet counts, slip, and click-delay spread |
 
 ## Decisions
 
 ### D1. Extend `ux1_stream`; don't fork it
 `ux1_stream_opts` gains:
 - `out_fill(ctx, uint8_t *buf, int frames)`. When set, it is called for every OUT packet as it is (re)submitted, writing `frames` frames into the packet buffer. It returns the number of frames it wrote. It returns 0 once the source is finished (a WAV file ended, or the fade-out after an interrupt is done).
-- `capture` (default on), so playback-only runs don't need an IN stream.
+- `no_capture` (default off, so existing callers are unaffected), for playback-only runs without an IN stream.
 - `num_xfers` and `pkts_per_xfer`. The value 0 means the old defaults, 8 and 8.
+
+The stream also reports a **slip** per direction: how far completions lagged behind one packet per ms of wall-clock time. When a queue runs dry the host controller may skip bus frames without failing any packet, so failure counts alone can miss an underrun. The measured frame rate in the report uses this wall-clock time.
 
 The stop condition becomes "bus time reached". It is counted on IN packets when capturing and on OUT packets otherwise. A source that returns 0 also ends the run, after the queued OUT packets complete, so the audio is not cut off. With no `out_fill` and `duplex` set, the old silent-OUT behavior is kept bit for bit, so `ux1-capture` needs no change.
 
@@ -60,7 +62,7 @@ Each OUT packet goes on the bus one frame after the previous one, so OUT frame *
 ### D4. Portable signal core (`src/ux1_signal.{h,c}`)
 - A sine generator with a double-precision phase accumulator; the level is given in dBFS peak.
 - A raised-cosine fade envelope: 20 ms in and out, and an out-fade that can be started at any frame (used for Ctrl-C).
-- A click train: a 1 ms raised-cosine pulse every 250 ms. The generator records the sent frame index of each pulse onset.
+- A click train: a 1 ms raised-cosine pulse every 250 ms, the first one after 250 ms of silence so the noise floor can be measured. The loopback tone has the same silent lead. The generator records the sent frame index of each pulse onset.
 - A channel mask: both, left or right.
 - An encoder from floating-point frames to the stream's 16-bit or packed 24-bit little-endian stereo frames, clamped.
 
@@ -77,7 +79,7 @@ Each OUT packet goes on the bus one frame after the previous one, so OUT frame *
   1. A one-pole DC block, as in `ux1_freq`.
   2. A noise floor estimated from the captured audio before the first click is due.
   3. The detection threshold: max(floor × 8, run peak × 0.25).
-  4. An onset is the first frame that crosses the threshold, followed by 100 ms where no new onset can start.
+  4. An onset is the first threshold crossing (interpolated), minus the time the known pulse shape takes to rise to that threshold, rounded to a frame. No new onset can start for the next 100 ms.
 - Each onset is paired with the latest click sent before it, within a 0–200 ms window. Unpaired onsets are counted as stray.
 - The result is the clicks sent, the clicks detected, the strays, and the minimum, median and maximum delay.
 - "No loopback signal" means fewer than half of the clicks were detected, or, for the tone, the captured RMS is less than 20 dB above the noise floor.
