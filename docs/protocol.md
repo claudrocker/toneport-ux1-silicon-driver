@@ -85,7 +85,7 @@ Verified with `build/ux1-play` (OpenSpec change `add-playback-probe`), 2026-12-2
 | 3 | 48 kHz, 24-bit packed, stereo | 439.99 Hz | [report](runs/p1-alt3-tone.txt) |
 | 4 | 44.1 kHz, 24-bit packed, stereo | 440.01 Hz | [report](runs/p1-alt4-tone.txt) |
 
-- **Loop gain:** the signal comes back about 24 dB hotter than it was sent, on R (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
+- **Loop gain:** the signal came back up to about 24 dB hotter than it was sent, on R; about 8 dB in a later run with the volume knob at about half (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
 - The returned level wanders slowly by a few tenths of a dB, equally on L and R and at 16 and 24 bit, so it is not a format problem.
 
 ### Channels and monitoring

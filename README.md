@@ -76,7 +76,7 @@ Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy (anoth
 
 Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) through the UX1, or runs a loopback test. Like `ux1-capture`, it takes exclusive control and always returns the device to idle.
 
-> **Mind your ears:** loudness depends only on the samples sent. Tones default to −20 dBFS and WAV files are attenuated by 12 dB. Start with the headphones off your ears.
+> **Mind your ears:** loudness depends on the samples sent and on the UX1's volume knob; the tool cannot read the knob. Tones default to −20 dBFS and WAV files are attenuated by 12 dB. Start with the headphones off your ears.
 
 ```sh
 ./build/ux1-play --tone 440 --level -30                   # 5 s, alt 2, both ears
@@ -85,7 +85,7 @@ Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) throu
 ./build/ux1-play --wav song.wav --atten 20                # quieter (0-60 dB)
 ```
 
-**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal comes back about 24 dB hotter, so use a low level.
+**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal can come back about 24 dB hotter (apparently depending on the volume knob), so use a low level.
 
 ```sh
 ./build/ux1-play --loopback --level -32                   # click train: round-trip latency
