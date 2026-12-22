@@ -11,7 +11,7 @@ See `proposal.md` for the motivation. What earlier changes established (`docs/pr
 
 What the macOS SDK headers offer (read, not yet tried):
 
-- `IOUSBLib.h`: `LowLatencyReadIsochPipeAsync` and `LowLatencyWriteIsochPipeAsync` take an explicit start frame and use buffers shared with the kernel. With `updateFrequency` = 1 the frame list is documented to update every ms, without waiting for the completion callback. `GetBusFrameNumberWithTime` pairs a bus frame with host time, with up to 200 µs of jitter.
+- `IOUSBLib.h`: `LowLatencyReadIsochPipeAsync` and `LowLatencyWriteIsochPipeAsync` take an explicit start frame and use buffers shared with the kernel. With `updateFrequency` = 1 the frame list is documented to update every ms, without waiting for the completion callback. `GetBusFrameNumberWithTime` pairs a bus frame with host time, documented with up to 200 µs of jitter (the spike found otherwise, see D3).
 - `AudioServerPlugIn.h`: a plug-in runs in a sandboxed host process, but may open standard IOKit user clients. What is measured here is therefore expected to be usable from the driver.
 
 `src/ux1_session.c` mixes the vendor protocol with libusb calls, so the protocol cannot yet be reused over IOKit.
@@ -35,12 +35,11 @@ What the macOS SDK headers offer (read, not yet tried):
 ## Decisions
 
 ### D1. Deep queue, late writes
-Transfers for both directions are submitted well ahead (about 64 ms, 8 ms each), on explicit frames. OUT buffers start as silence. The processing thread writes each OUT packet only `safety` ms before its frame and reads each IN packet as soon as its frame-list entry is updated. Queue depth then protects against slow resubmission without adding latency.
+Transfers for both directions are submitted well ahead, on explicit frames: OUT in transfers of 8 frames, 128 ms deep; IN in transfers of **1 frame**, about 96 ms deep. OUT buffers start as silence. The processing thread writes each OUT packet only `safety` ms before its frame, and reads each IN packet from the shared buffer without waiting for a callback. Queue depth then protects against slow resubmission without adding latency. Completed IN buffers are kept for another 32 ms before reuse, so that the processing thread never reads a recycled one.
 
-This depends on H1 and H2, so a spike checks both on the device before the engine is built. **Gate:**
-- H1 and H2 hold: build as described.
-- Either fails: use short transfers of one period, submitted `safety` ms ahead on explicit frames, and take the data from completions. The user-visible behavior stays the same; the limits will be higher.
-- That is not viable either: stop and revise this change with the user. `IOUSBHost.framework` is the next candidate. It takes explicit frames too (`firstFrameNumber`), but it documents no shared-buffer mode and needs Objective-C.
+**Gate result (2026-12-22, details in `docs/protocol.md`):**
+- H1 holds. Audio written up to the start of its frame is sent; audio written after it is lost, although USB still reports success.
+- H2 holds in part. IN data arrives about 0.4 ms after its frame starts, but `updateFrequency` = 1 is not honored: frame-list counts appear only when the whole transfer ends. One-frame IN transfers solve this and keep the deep queue, so the planned fallback (short transfers in both directions, data taken from completions) was not needed.
 
 Alternative: patch libusb to drop its 4-frame lead. Rejected: it would still wait for completions, and the driver would carry a fork.
 
@@ -51,7 +50,9 @@ Everything derives from the absolute frame index `n` since the common start fram
 - The last frame is fixed at the start, so packets cancelled at shutdown are not counted.
 
 ### D3. Bus clock
-A continuous linear fit of bus frame against `mach_absolute_time` over recent `GetBusFrameNumberWithTime` pairs, rejecting outliers. The bus and host clocks drift apart, so 1 bus ms is never assumed to be 1 host ms. All deadlines, late counts and margins use this fit; its error (up to 200 µs per pair before fitting) is reported along with the margins.
+A continuous linear fit of bus frame against `mach_absolute_time`, rejecting outliers. The bus and host clocks drift apart, so 1 bus ms is never assumed to be 1 host ms.
+
+The pairs come from **frame number edges**: shortly before a predicted edge, poll the frame number until it changes. That scatters by about 3 µs. The spike showed that `GetBusFrameNumberWithTime` cannot be used directly: it returns the current time with a truncated frame number, so its pairs are off by anything from 0 to 1 ms, not the documented 200 µs. The fit's scatter is reported along with the margins.
 
 ### D4. Threads
 - **Processing thread:** real-time (`THREAD_TIME_CONSTRAINT_POLICY`), wakes once per period with `mach_wait_until`. It only copies, converts and mixes: no allocation, locks, logging or IOKit calls.

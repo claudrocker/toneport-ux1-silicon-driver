@@ -12,14 +12,14 @@ Hardware tasks are grouped by cabling. Nothing audible and no timed capture runs
 
 ## 2. IOKit session (UX1 connected, nothing audible)
 
-- [ ] 2.1 Regression after 1.1: `ux1-capture` and a silent `ux1-play` run report the same formats, packet sizes and device information as before.
-- [ ] 2.2 Add `src/ux1_iokit.{h,c}` (D8) and a minimal `tools/ux1-lowlat.c` with a `make` target that links no libusb. It initializes the device, prints firmware and serial, and returns to idle.
-- [ ] 2.3 Verify the session rules: busy in both directions against `ux1-capture`, Ctrl-C, not found with the UX1 unplugged, and `ux1-discover` reporting the unit as matching afterwards.
+- [x] 2.1 Regression after 1.1: `ux1-capture` and a silent `ux1-play` run report the same formats, packet sizes and device information as before.
+- [x] 2.2 Add `src/ux1_iokit.{h,c}` (D8) and a minimal `tools/ux1-lowlat.c` with a `make` target that links no libusb. It initializes the device, prints firmware and serial, and returns to idle.
+- [x] 2.3 Verify the session rules: busy in both directions against `ux1-capture`, Ctrl-C, not found with the UX1 unplugged, and `ux1-discover` reporting the unit as matching afterwards.
 
 ## 3. API spike and gate (loopback cable, headphones off)
 
-- [ ] 3.1 Test H1 and H2 with a throwaway program in the scratchpad (D1). Record the latest write that still gets out, and the distribution of IN availability delays.
-- [ ] 3.2 Write the results into `docs/protocol.md` and choose the path from the D1 gate. If neither path works, stop and revise the change with the user.
+- [x] 3.1 Test H1 and H2 with a throwaway program in the scratchpad (D1). Record the latest write that still gets out, and the distribution of IN availability delays.
+- [x] 3.2 Write the results into `docs/protocol.md` and choose the path from the D1 gate. If neither path works, stop and revise the change with the user.
 
 ## 4. Engine and measurements (loopback cable, headphones off)
 

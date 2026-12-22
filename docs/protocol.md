@@ -125,6 +125,14 @@ The cause of the hard limit is libusb, not the device or the hub: on macOS it sc
 - libusb is therefore not a good base for the low-latency path. Scheduling isochronous transfers directly through IOKit, from a real-time thread, should allow much shorter queues, but how short is not yet known. `add-coreaudio-driver` should measure it first.
 - A driver must check bus frame continuity itself. Failed-packet counts do not reveal underruns.
 
+## Low-latency USB access through IOKit
+
+Verified with a throwaway spike (OpenSpec change `add-iokit-latency-probe`), 2026-12-22, same Mac (macOS 15.6.1) and hub, alternate setting 2, loopback cable. It used the `LowLatency*IsochPipeAsync` calls of `IOUSBLib`, whose buffers are shared with the kernel.
+
+- **H1: confirmed.** Output audio can be written into a transfer that was submitted long before. Everything written before the start of its bus frame was sent, down to 0.03 ms before it; everything written after the start was lost ([data](runs/h1-write-lead.txt)). USB reports those lost frames as successful, so the host has to check its own deadlines.
+- **H2: confirmed for the data, refuted for the frame list.** Each IN packet arrives about 0.4 ms after its frame starts. However, `updateFrequency` = 1 is not honored: the byte counts of all packets appear only when the whole transfer ends, up to 7 ms later with 8-frame transfers. IN transfers of one frame avoid this ([data](runs/h2-in-visibility.txt)).
+- **Bus clock:** `GetBusFrameNumberWithTime` returns the current time with a truncated frame number, so a pair is off by up to 1 ms (the header promises 200 µs). Polling for the moment when the frame number changes is accurate to about 3 µs.
+
 ## Pitfalls observed
 
 - **A plug that is not fully seated** (an L-shaped jack) produced 50 Hz mains hum with odd harmonics (150/250 Hz) at about −46 dBFS on R, and no string signal at all (`runs/unseated-plug-sweep-*.txt`). If the captured signal is only steady hum, check the cable first.
