@@ -280,6 +280,18 @@ static void test_monitor(void) {
     CHECK(!m.runaway);
 }
 
+static void test_line(void) {
+    static ux1_delay_line l;
+    ux1_line_init(&l, 90);
+    for (uint64_t i = 0; i < 20000; i++) {
+        if (i < 12000 || i >= 12500) ux1_line_put(&l, i, (double)(i % 1000 + 1));
+        double got = ux1_line_get(&l, i + 80), want = i < 10 ? 0 : (double)((i - 10) % 1000 + 1);
+        if (i >= 12010 && i < 12510) want = 0;  // lost input is silence, not old audio
+        if (got != want) CHECK(!"delay line");
+    }
+    CHECK(ux1_line_get(&l, 20090) == 0 && ux1_line_get(&l, 20089) == 1000);
+}
+
 static void test_probe(void) {
     enum { LEN = 8820, LAG = 882 };
     static float burst[LEN], x[LEN + LAG];
@@ -354,6 +366,7 @@ int main(void) {
     test_clock();
     test_dropout();
     test_monitor();
+    test_line();
     test_probe();
     test_loopback();
     printf("test_lowlat: %d checks, %d failures\n", checks, failures);

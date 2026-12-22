@@ -60,6 +60,27 @@ double ux1_monitor_next(ux1_monitor *m, double x) {
 
 // ---------------------------------------------------------------------------
 
+void ux1_line_init(ux1_delay_line *l, uint64_t delay) {
+    memset(l, 0, sizeof *l);
+    l->delay = delay;
+}
+
+void ux1_line_put(ux1_delay_line *l, uint64_t pos, double v) {
+    // Blank whatever was skipped, so that old audio cannot come round again.
+    if (pos > l->end && pos - l->end > UX1_LINE_LEN) l->end = pos - UX1_LINE_LEN;
+    for (; l->end < pos; l->end++) l->x[l->end % UX1_LINE_LEN] = 0;
+    l->x[pos % UX1_LINE_LEN] = (float)v;
+    if (pos >= l->end) l->end = pos + 1;
+}
+
+double ux1_line_get(const ux1_delay_line *l, uint64_t out_pos) {
+    if (out_pos < l->delay) return 0;
+    uint64_t pos = out_pos - l->delay;
+    return pos < l->end && l->end - pos <= UX1_LINE_LEN ? l->x[pos % UX1_LINE_LEN] : 0;
+}
+
+// ---------------------------------------------------------------------------
+
 #define PROBE_SCORE 7.0       // chance alone reaches about 3.5 over 1000 lags
 #define PROBE_MIN_GAIN -30.0  // weaker returns are crosstalk and cannot feed back
 

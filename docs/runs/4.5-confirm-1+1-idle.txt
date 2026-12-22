@@ -1,0 +1,7 @@
+TonePort UX1 low-latency loopback sweep
+  Device:     firmware 192, serial 1519786
+  Alt:        2, 44100 Hz, 16-bit; clicks and 440 Hz tone at -32.0 dBFS, 30 s per run
+   1 + 1  =  2 ms  clean      lead  0.657 ms  wake  0.340 ms  round trip  3.492 ms  dropouts 0
+   1 + 1  =  2 ms  clean      lead  0.730 ms  wake  0.218 ms  round trip  3.469 ms  dropouts 0
+   1 + 1  =  2 ms  clean      lead  0.765 ms  wake  0.233 ms  round trip  3.492 ms  dropouts 0
+  Lowest clean setting: period 1 ms + safety 1 ms = host delay 2 ms

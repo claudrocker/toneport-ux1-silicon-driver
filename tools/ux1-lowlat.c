@@ -1,12 +1,13 @@
 // ux1-lowlat: low-latency streaming on a TonePort UX1 through IOKit, without
 // libusb. Measures, over a loopback cable, which period and safety margin
-// stream cleanly. It CHANGES device state and always returns the device to
+// stream cleanly, and monitors the instrument input live. It CHANGES device state and always returns the device to
 // idle (alt 0, interface released) before exiting.
 #include "ux1_analysis.h"
 #include "ux1_format.h"
 #include "ux1_iokit.h"
 #include "ux1_loopback.h"
 #include "ux1_lowlat.h"
+#include "ux1_monitor.h"
 
 #include <math.h>
 #include <pthread.h>
@@ -196,6 +197,157 @@ out:
 }
 
 // ---------------------------------------------------------------------------
+// Live monitoring: cable check first, then instrument input -> both outputs
+
+#define PROBE_GAP_MS 100   // silence before, between and after the bursts
+#define PROBE_MS 200
+#define PROBE_FRAMES (3 * PROBE_GAP_MS + 2 * PROBE_MS)
+#define PROBE_LAG_MS 20
+
+typedef struct {
+    const ux1_format *fmt;
+    float *burst;
+    float *heard;  // instrument channel at its sample positions
+    size_t len;
+    ux1_in_anchor anchor;
+} probe_ctx;
+
+static uint64_t probe_start(uint32_t rate, int ch) {
+    return ux1_frame_pos(rate, (uint64_t)(PROBE_GAP_MS + ch * (PROBE_MS + PROBE_GAP_MS)));
+}
+
+static double instrument_sample(const ux1_format *fmt, const uint8_t *in, int i) {
+    return ux1_decode_sample(in + i * ux1_frame_bytes(fmt) + INSTRUMENT_CH * fmt->bytes_per_sample,
+                             fmt->bytes_per_sample) / ux1_full_scale(fmt->bits);
+}
+
+static int probe_process(void *ctx, const ux1_ll_frame *f) {
+    probe_ctx *c = ctx;
+    uint32_t len = ux1_probe_len(c->fmt->rate);
+    uint64_t at = ux1_in_anchor_next(&c->anchor, f->in_frame, f->in_count);
+    for (int i = 0; i < f->in_count && at + (uint64_t)i < c->len; i++)
+        c->heard[at + (uint64_t)i] = (float)instrument_sample(c->fmt, f->in, i);
+    uint64_t pos = ux1_frame_pos(c->fmt->rate, f->out_frame);
+    for (int i = 0; i < f->out_count; i++) {
+        double v[2] = {0, 0};
+        for (int ch = 0; ch < 2; ch++) {
+            uint64_t p = pos + (uint64_t)i, s = probe_start(c->fmt->rate, ch);
+            if (p >= s && p < s + len) v[ch] = c->burst[p - s];
+        }
+        ux1_encode_frame(f->out + i * ux1_frame_bytes(c->fmt), v[0], v[1], c->fmt->bytes_per_sample);
+    }
+    return interrupted != 0;
+}
+
+typedef struct {
+    const ux1_format *fmt;
+    ux1_monitor mon;
+    ux1_delay_line line;
+    ux1_in_anchor anchor;
+    uint64_t stop_at;  // output frame where the fade out starts
+} mon_ctx;
+
+static int mon_process(void *ctx, const ux1_ll_frame *f) {
+    mon_ctx *c = ctx;
+    uint64_t at = ux1_in_anchor_next(&c->anchor, f->in_frame, f->in_count);
+    for (int i = 0; i < f->in_count; i++) ux1_line_put(&c->line, at + (uint64_t)i, instrument_sample(c->fmt, f->in, i));
+    if (interrupted || f->out_frame >= c->stop_at) ux1_monitor_release(&c->mon);
+    uint64_t pos = ux1_frame_pos(c->fmt->rate, f->out_frame);
+    for (int i = 0; i < f->out_count; i++) {
+        double v = ux1_monitor_next(&c->mon, ux1_line_get(&c->line, pos + (uint64_t)i));
+        ux1_encode_frame(f->out + i * ux1_frame_bytes(c->fmt), v, v, c->fmt->bytes_per_sample);
+    }
+    return ux1_monitor_done(&c->mon);
+}
+
+typedef struct {
+    setting set;
+    int seconds, load;
+    double gain_db, round_trip_ms;  // round trip: NAN when not given
+} mon_opts;
+
+typedef struct {
+    int probed;                   // the cable check ran to its end
+    ux1_probe_result cable[2];
+    int ran, runaway;
+    ux1_ll_result ll;
+    double peak_in, peak_out;
+} mon_report;
+
+// Returns 0 when monitoring ended normally, -1 with `err` set otherwise.
+static int run_monitor(ux1_io *io, const ux1_format *fmt, const mon_opts *mo, mon_report *r, char *err,
+                       size_t errlen) {
+    memset(r, 0, sizeof *r);
+    static probe_ctx p;
+    uint32_t len = ux1_probe_len(fmt->rate);
+    p = (probe_ctx){.fmt = fmt, .len = (size_t)ux1_frame_pos(fmt->rate, PROBE_FRAMES)};
+    p.burst = malloc(len * sizeof *p.burst);
+    p.heard = calloc(p.len, sizeof *p.heard);
+    ux1_in_anchor_init(&p.anchor, fmt->rate);
+    int rc = -1;
+    if (!p.burst || !p.heard) {
+        snprintf(err, errlen, "out of memory");
+        goto out;
+    }
+    ux1_probe_fill(p.burst, len, 1);
+    ux1_ll_opts po = {.period_ms = 4, .safety_ms = 8, .frames = PROBE_FRAMES, .process = probe_process, .ctx = &p};
+    if (ux1_ll_run(io, fmt, &po, &r->ll, err, errlen) != 0) goto out;
+    if (r->ll.frames < PROBE_FRAMES || interrupted) {
+        snprintf(err, errlen, "interrupted during the cable check");
+        goto out;
+    }
+    if (r->ll.in.failed || r->ll.in.missed || r->ll.in.late || r->ll.out.failed || r->ll.out.missed || r->ll.out.late) {
+        snprintf(err, errlen, "the cable check lost audio and proves nothing; try again");
+        goto out;
+    }
+    for (int ch = 0; ch < 2; ch++)
+        if (ux1_probe_find(&r->cable[ch], p.heard + probe_start(fmt->rate, ch), p.burst, len,
+                           (int)(fmt->rate * PROBE_LAG_MS / 1000)) != 0) {
+            snprintf(err, errlen, "out of memory");
+            goto out;
+        }
+    r->probed = 1;
+    if (r->cable[0].found || r->cable[1].found) {
+        snprintf(err, errlen, "the %s output is connected to the instrument input: remove that cable before monitoring",
+                 r->cable[0].found && r->cable[1].found ? "left and right" : r->cable[0].found ? "left" : "right");
+        goto out;
+    }
+
+    static mon_ctx m;
+    static cpu_load load;
+    int delay = mo->set.period + mo->set.safety;
+    memset(&m, 0, sizeof m);
+    m.fmt = fmt;
+    // Two samples more than the host delay cover the different 44/45 patterns of IN and OUT.
+    ux1_line_init(&m.line, ux1_frame_pos(fmt->rate, (uint64_t)delay) + 2);
+    ux1_in_anchor_init(&m.anchor, fmt->rate);
+    ux1_monitor_init(&m.mon, fmt->rate, mo->gain_db);
+    m.stop_at = (uint64_t)mo->seconds * 1000;
+    ux1_ll_opts o = {.period_ms = mo->set.period, .safety_ms = mo->set.safety, .frames = m.stop_at + 200,
+                     .process = mon_process, .ctx = &m};
+    log_stderr("monitoring: play now (Ctrl-C stops)");
+    if (mo->load && load_start(&load) != 0) {
+        load_stop(&load);
+        snprintf(err, errlen, "cannot start the CPU load");
+        goto out;
+    }
+    rc = ux1_ll_run(io, fmt, &o, &r->ll, err, errlen);
+    if (mo->load) load_stop(&load);
+    r->ran = 1;
+    r->runaway = m.mon.runaway;
+    r->peak_in = m.mon.peak_in;
+    r->peak_out = m.mon.peak_out;
+    if (rc == 0 && r->runaway) {
+        rc = -1;
+        snprintf(err, errlen, "feedback detected: the output stayed at its limit, so monitoring was stopped");
+    }
+out:
+    free(p.burst);
+    free(p.heard);
+    return rc;
+}
+
+// ---------------------------------------------------------------------------
 // Reports
 
 typedef struct {
@@ -332,13 +484,58 @@ static void print_line(const run_report *r, const ux1_format *fmt) {
     fflush(stdout);
 }
 
+static void json_monitor(const mon_report *r, const mon_opts *o, const ux1_format *fmt) {
+    int delay = o->set.period + o->set.safety;
+    printf("\"mode\":\"monitor\",\"alt\":%d,\"rate\":%u,\"bits\":%d,\"period_ms\":%d,\"safety_ms\":%d,"
+           "\"host_delay_ms\":%d,\"cpu_load\":%s,",
+           fmt->alt, fmt->rate, fmt->bits, o->set.period, o->set.safety, delay, o->load ? "true" : "false");
+    json_num("round_trip_ms", o->round_trip_ms);
+    printf(",");
+    json_num("total_latency_ms", delay + o->round_trip_ms);
+    printf(",");
+    json_num("gain_db", o->gain_db);
+    printf(",\"cable_found\":");
+    if (r->probed) printf("%s", r->cable[0].found || r->cable[1].found ? "true" : "false");
+    else printf("null");
+    printf(",\"feedback\":%s,\"stream\":", r->runaway ? "true" : "false");
+    if (r->ran) {
+        printf("{");
+        json_streams(&r->ll);
+        printf(",");
+        json_num("peak_in_dbfs", ux1_dbfs(r->peak_in));
+        printf(",");
+        json_num("peak_out_dbfs", ux1_dbfs(r->peak_out));
+        printf("}");
+    } else printf("null");
+}
+
+static void print_monitor(const mon_report *r, const mon_opts *o) {
+    int delay = o->set.period + o->set.safety;
+    printf("  Setting:    period %d ms + safety %d ms = host delay %d ms, gain %.1f dB%s\n", o->set.period, o->set.safety,
+           delay, o->gain_db, o->load ? ", under CPU load" : "");
+    if (isfinite(o->round_trip_ms))
+        printf("  Latency:    %d ms host + %.2f ms device = %.2f ms from instrument to headphones\n", delay,
+               o->round_trip_ms, delay + o->round_trip_ms);
+    if (r->probed)
+        for (int ch = 0; ch < 2; ch++)
+            printf("  Cable %s: %s (score %.1f, %.1f dB)\n", ch ? "right" : "left ", r->cable[ch].found ? "FOUND" : "none",
+                   r->cable[ch].score, r->cable[ch].gain_db);
+    if (!r->ran) return;
+    print_streams(&r->ll);
+    printf("  Level:      input peak %.2f dBFS, output peak %.2f dBFS (limit %.0f)\n", ux1_dbfs(r->peak_in),
+           ux1_dbfs(r->peak_out), UX1_MON_CEILING_DBFS);
+}
+
 // ---------------------------------------------------------------------------
 
 static void usage(FILE *f) {
     fprintf(f, "usage: ux1-lowlat [--alt 1-4] [--period 1-8 (ms)] [--safety 1-64 (ms)] [--seconds 4-300]\n"
                "                  [--level -60..-6 (dBFS)] [--load] [--sweep | --settings P+S,P+S,...] [--json]\n"
                "                  [--stall-processing MS] [--stall-usb MS]   (fault injection, for tests)\n"
-               "Needs a cable from a UX1 output to the instrument input. Take the headphones off.\n"
+               "       ux1-lowlat --monitor [--gain -60..0 (dB)] [--seconds 1-300] [--round-trip 0-100 (ms)]\n"
+               "                  [--alt 1-4] [--period 1-8] [--safety 1-64] [--load] [--json]\n"
+               "Measuring needs a cable from a UX1 output to the instrument input, and the headphones off.\n"
+               "--monitor plays the instrument input on the outputs, and refuses to start with that cable.\n"
                "exit status: 0 ok (clean or not), 1 error, 2 not found, 4 busy, 6 no loopback signal\n");
 }
 
@@ -383,8 +580,9 @@ static int parse_settings(const char *s, setting *out) {
 }
 
 int main(int argc, char **argv) {
-    int json = 0, n_set = 0;
-    loop_opts lo = {.alt = 2, .seconds = 5, .level = -32};
+    int json = 0, n_set = 0, monitor = 0, seconds = 0, loop_only = 0;
+    loop_opts lo = {.alt = 2, .level = -32};
+    double gain = NAN, round_trip = NAN;
     setting one = {4, 8}, sets[MAX_SETTINGS];
     const char *list = NULL;
     for (int i = 1; i < argc; i++) {
@@ -394,6 +592,7 @@ int main(int argc, char **argv) {
             return UX1_EXIT_OK;
         } else if (!strcmp(a, "--json")) json = 1;
         else if (!strcmp(a, "--load")) lo.load = 1;
+        else if (!strcmp(a, "--monitor")) monitor = 1;
         else if (!strcmp(a, "--sweep")) list = "4+8,4+4,2+6,2+4,2+3,2+2,1+3,1+2,1+1";
         else if (!v) {
             usage(stderr);
@@ -406,18 +605,29 @@ int main(int argc, char **argv) {
         } else if (!strcmp(a, "--safety")) {
             if (parse_int(argv[++i], 1, 64, &one.safety)) return bad("--safety must be 1-64 ms");
         } else if (!strcmp(a, "--seconds")) {
-            if (parse_int(argv[++i], UX1_LOOP_MIN_SECONDS, 300, &lo.seconds)) return bad("--seconds must be 4-300");
+            if (parse_int(argv[++i], 1, 300, &seconds)) return bad("--seconds must be 1-300");
+        } else if (!strcmp(a, "--gain")) {
+            if (parse_num(argv[++i], -60, 0, &gain)) return bad("--gain must be -60 to 0 dB");
+        } else if (!strcmp(a, "--round-trip")) {
+            if (parse_num(argv[++i], 0, 100, &round_trip)) return bad("--round-trip must be 0-100 ms");
         } else if (!strcmp(a, "--level")) {
             if (parse_num(argv[++i], -60, -6, &lo.level)) return bad("--level must be -60 to -6 dBFS");
+            loop_only = 1;
         } else if (!strcmp(a, "--stall-processing")) {
             if (parse_int(argv[++i], 1, 1000, &lo.stall_processing)) return bad("--stall-processing must be 1-1000 ms");
+            loop_only = 1;
         } else if (!strcmp(a, "--stall-usb")) {
             if (parse_int(argv[++i], 1, 1000, &lo.stall_usb)) return bad("--stall-usb must be 1-1000 ms");
+            loop_only = 1;
         } else {
             usage(stderr);
             return UX1_EXIT_ERROR;
         }
     }
+    if (monitor && (list || loop_only)) return bad("--monitor cannot be combined with measuring options");
+    if (!monitor && (!isnan(gain) || !isnan(round_trip))) return bad("--gain and --round-trip need --monitor");
+    if (!monitor && seconds && seconds < UX1_LOOP_MIN_SECONDS) return bad("--seconds must be at least 4 when measuring");
+    lo.seconds = seconds ? seconds : 5;
     if (list && (n_set = parse_settings(list, sets)) < 0) return bad("--settings must look like 4+8,2+3 (period+safety)");
     const ux1_format *fmt = ux1_format_for_alt(lo.alt);
 
@@ -456,6 +666,28 @@ int main(int argc, char **argv) {
     if (interrupted) {
         snprintf(err, sizeof err, "interrupted before streaming");
         goto out;
+    }
+
+    if (monitor) {
+        mon_opts mo = {one, seconds ? seconds : 30, lo.load, isnan(gain) ? -20 : gain, round_trip};
+        static mon_report mr;
+        int rc = run_monitor(&io, fmt, &mo, &mr, err, sizeof err);
+        ux1_io_close(&io);
+        status = rc == 0 ? UX1_EXIT_OK : UX1_EXIT_ERROR;
+        if (json) {
+            printf("{");
+            json_device(&dev);
+            printf(",");
+            json_monitor(&mr, &mo, fmt);
+            printf(",");
+            json_str("error", rc == 0 ? NULL : err);
+            printf(",\"exit_status\":%d}\n", status);
+        } else {
+            printf("TonePort UX1 live monitoring\n");
+            print_monitor(&mr, &mo);
+            printf("  Result:     %s\n", rc == 0 ? "ok" : err);
+        }
+        return status;
     }
 
     if (!json) {

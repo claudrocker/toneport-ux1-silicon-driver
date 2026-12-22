@@ -29,6 +29,22 @@ void ux1_monitor_release(ux1_monitor *m);           // start the 50 ms fade out
 static inline int ux1_monitor_done(const ux1_monitor *m) { return m->releasing && m->fade_pos == 0; }
 
 // ---------------------------------------------------------------------------
+// Joins the input stream to the output stream: samples go in at their input
+// position and come out `delay` samples later. Input that never came is silence.
+
+#define UX1_LINE_LEN 8192  // samples; must exceed the longest delay plus a packet
+
+typedef struct {
+    float x[UX1_LINE_LEN];
+    uint64_t end;    // one past the newest sample written
+    uint64_t delay;
+} ux1_delay_line;
+
+void ux1_line_init(ux1_delay_line *l, uint64_t delay);
+void ux1_line_put(ux1_delay_line *l, uint64_t pos, double v);
+double ux1_line_get(const ux1_delay_line *l, uint64_t out_pos);
+
+// ---------------------------------------------------------------------------
 // Cable check: a fixed pseudo-random burst, found again by correlation.
 
 #define UX1_PROBE_DBFS -50.0
