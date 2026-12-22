@@ -14,6 +14,7 @@ What the user heard on headphones plugged into the UX1 "Phones" output. These ob
 Guitar in the instrument input, headphones on the UX1, alternate setting 2, gain -20 dB.
 
 - **First check, 4+8 ms (15.5 ms in total):** heard in both ears, clean, with "a slight crunch" on hard strums. The input peaked at 0 dBFS, so the likely cause is clipping at the UX1's input and not the monitoring path.
+- **Volume:** at -20 dB, slightly quiet with the UX1's volume knob at 1/4, and "very comfortable" at 1/2. The player would not raise the gain.
 - **Blind test:** five 30 s trials in a random order, hidden from the user and from the operator until every rating was in. Period 1 ms; only the safety margin changed. No USB frame was missed, late or failed in any trial. The scale ran from 5 (immediate, like an amp) to 1 (cannot play well). Reports: [`5.4-blind-trials.jsonl`](5.4-blind-trials.jsonl).
 
 | Host delay | Total | Trial | Rating |

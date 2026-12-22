@@ -139,6 +139,8 @@ Verified with a throwaway spike (OpenSpec change `add-iokit-latency-probe`), 202
 - **H5: not decided.** In a [blind test](runs/listening-notes.md) the player rated totals of 5.5 and 9.5 ms as immediate (5 of 5), but also 27.5 ms; 15.5 and 21.5 ms got a 4. Every setting was comfortable, and the ratings do not follow the delay.
 - **Queue depth:** with 96 ms of IN transfers queued, a monitoring run missed 14 input frames, most likely because the thread that refills the queues was held up. Both queues are now 256 ms deep and survive stalls of 230 ms ([data](runs/5.3-input-queue-stall.txt)). Depth adds no latency.
 
+- **Volume knob:** the same loopback signal came back at -8.4 dBFS peak in the 5-minute run and at -23.9 dBFS later the same day ([data](runs/6.2-readme-commands.txt)), after the user had turned the UX1's volume knob to about half. The knob therefore probably also sets the level of the rear analog outputs; this was not tested on its own.
+
 ### Target for the Core Audio driver
 
 This is an **estimate** until the driver exists. The measured margins suggest safety offsets of about 1 ms (44 frames at 44.1 kHz) for input and for output, plus the 3.47 ms of the UX1 and the bus as reported latency. A client adds its own I/O buffer once in each direction:
