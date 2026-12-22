@@ -25,3 +25,5 @@ Guitar in the instrument input, headphones on the UX1, alternate setting 2, gain
 | 24 ms | 27.5 ms | A | 5 |
 
 The ratings do not follow the delay: the longest one also got a 5. It was the first trial, with nothing to compare it to, and each setting was heard only once by one player. So the test shows that every setting up to 27.5 ms was comfortable for this player. It does not show where delay starts to be noticed.
+
+Afterwards the player said that the difference between a 4 and a 5 was not very noticeable, that single notes were needed to judge it, and that no trial was below a 4. They would also have liked to know what each round was measuring. So read the 4s and 5s as the same result. A future test should first play a short and a long delay as references, and say what to listen for.
