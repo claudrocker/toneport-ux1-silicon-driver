@@ -4,11 +4,11 @@ Hardware tasks are grouped by cabling. Nothing audible and no timed capture runs
 
 ## 1. Portable groundwork (no hardware)
 
-- [ ] 1.1 Move the vendor protocol into `src/ux1_protocol.{h,c}` over a transport interface (D7) and have `ux1_session.c` use it. Test it in `tests/test_lowlat.c` against a simulated device: normal init order, write never acknowledged, non-zero write status, wrong read length. `make test` passes.
-- [ ] 1.2 Add `src/ux1_frames.{h,c}`: frame-indexed pacing, per-frame accounting and clock fit (D2, D3). Tests: exact sample totals over 10 minutes, missed frames do not shift later audio, late counts, clock drift and 200 µs jitter.
-- [ ] 1.3 Add `src/ux1_dropout.{h,c}` (D6). Tests: 1 ms missing, 1 ms repeated, a gap of one transfer, level wander below 1 dB, noise at the levels seen in `docs/runs/`.
-- [ ] 1.4 Add `src/ux1_monitor.{h,c}` (D10). Tests: ceiling never exceeded at full-scale input and 0 dB, fades, runaway detection, cable check with and without a guitar-like signal.
-- [ ] 1.5 `make test` and `make test SAN=1` pass for all suites.
+- [x] 1.1 Move the vendor protocol into `src/ux1_protocol.{h,c}` over a transport interface (D7) and have `ux1_session.c` use it. Test it in `tests/test_lowlat.c` against a simulated device: normal init order, write never acknowledged, non-zero write status, wrong read length. `make test` passes.
+- [x] 1.2 Add `src/ux1_frames.{h,c}`: frame-indexed pacing, per-frame accounting and clock fit (D2, D3). Tests: exact sample totals over 10 minutes, missed frames do not shift later audio, late counts, clock drift and 200 µs jitter.
+- [x] 1.3 Add `src/ux1_dropout.{h,c}` (D6). Tests: 1 ms missing, 1 ms repeated, a gap of one transfer, level wander below 1 dB, noise at the levels seen in `docs/runs/`.
+- [x] 1.4 Add `src/ux1_monitor.{h,c}` (D10). Tests: ceiling never exceeded at full-scale input and 0 dB, fades, runaway detection, cable check with and without a guitar-like signal.
+- [x] 1.5 `make test` and `make test SAN=1` pass for all suites.
 
 ## 2. IOKit session (UX1 connected, nothing audible)
 

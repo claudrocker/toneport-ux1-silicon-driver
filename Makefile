@@ -13,7 +13,8 @@ BUILD := build
 CORE  := src/ux1_descriptor.c src/ux1_profile.c
 AUDIO := src/ux1_format.c src/ux1_wav.c src/ux1_analysis.c
 PLAY  := src/ux1_signal.c src/ux1_latency.c
-USB   := src/ux1_session.c src/ux1_stream.c
+LOWLAT := src/ux1_frames.c src/ux1_dropout.c src/ux1_monitor.c
+USB   := src/ux1_protocol.c src/ux1_session.c src/ux1_stream.c
 DARWIN_LIBS := -framework IOKit -framework CoreFoundation
 LIBUSB_CFLAGS = $(shell pkg-config --cflags libusb-1.0)
 LIBUSB_LIBS   = $(shell pkg-config --libs libusb-1.0)
@@ -43,10 +44,14 @@ $(BUILD)/test_capture: tests/test_capture.c $(AUDIO) src/*.h | $(BUILD)
 $(BUILD)/test_playback: tests/test_playback.c $(AUDIO) $(PLAY) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_playback.c $(AUDIO) $(PLAY) $(LDFLAGS) -lm -o $@
 
-test: $(BUILD)/test_descriptor $(BUILD)/test_capture $(BUILD)/test_playback
+$(BUILD)/test_lowlat: tests/test_lowlat.c src/ux1_protocol.c src/ux1_signal.c $(LOWLAT) src/*.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_lowlat.c src/ux1_protocol.c src/ux1_signal.c $(LOWLAT) $(LDFLAGS) -lm -o $@
+
+test: $(BUILD)/test_descriptor $(BUILD)/test_capture $(BUILD)/test_playback $(BUILD)/test_lowlat
 	./$(BUILD)/test_descriptor
 	./$(BUILD)/test_capture
 	./$(BUILD)/test_playback
+	./$(BUILD)/test_lowlat
 
 clean:
 	rm -rf $(BUILD)

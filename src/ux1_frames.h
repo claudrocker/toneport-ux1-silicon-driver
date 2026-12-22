@@ -1,0 +1,62 @@
+// Bus-frame arithmetic for low-latency streaming: frame-indexed pacing,
+// per-frame accounting and the bus clock fit. Portable: no OS dependencies.
+// Frame indexes count 1 ms bus frames from the common start of both streams.
+#ifndef UX1_FRAMES_H
+#define UX1_FRAMES_H
+
+#include <stdatomic.h>
+#include <stdint.h>
+
+// First sample (per channel) of frame `n`. Derived from the absolute index, so
+// a missed frame cannot shift the audio of later frames.
+static inline uint64_t ux1_frame_pos(uint32_t rate, uint64_t n) { return n * rate / 1000; }
+static inline int ux1_frame_len(uint32_t rate, uint64_t n) {
+    return (int)(ux1_frame_pos(rate, n + 1) - ux1_frame_pos(rate, n));
+}
+
+// ---------------------------------------------------------------------------
+// Accounting: one flag byte per frame of the run, safe to update from two threads.
+
+enum { UX1_FR_DONE = 1, UX1_FR_FAILED = 2, UX1_FR_LATE = 4 };
+
+typedef struct {
+    uint64_t frames;  // length of the run; marks beyond it are ignored
+    _Atomic uint8_t *flags;
+} ux1_acct;
+
+typedef struct {
+    uint64_t transferred, failed, missed, late;
+} ux1_acct_totals;
+
+int ux1_acct_init(ux1_acct *a, uint64_t frames);  // 0, or -1 when out of memory
+void ux1_acct_free(ux1_acct *a);
+void ux1_acct_mark(ux1_acct *a, uint64_t n, uint8_t flag);
+// Counts the first `frames` frames of the run. Unmarked frames are missed.
+ux1_acct_totals ux1_acct_count(const ux1_acct *a, uint64_t frames);
+
+// ---------------------------------------------------------------------------
+// Clock fit: host time (ns) of bus frame starts, from noisy (frame, time) pairs.
+
+#define UX1_CLOCK_PAIRS 128
+
+typedef struct {
+    uint64_t frame0, host0;  // reference point
+    double offset_ns;        // host time of frame0, relative to host0
+    double ns_per_frame;
+    double rms_ns;           // scatter of the pairs that were kept
+} ux1_clock_fit;
+
+typedef struct {
+    uint64_t frame[UX1_CLOCK_PAIRS], host[UX1_CLOCK_PAIRS];
+    int count, next;
+    ux1_clock_fit fit;  // valid once count > 0
+} ux1_clock;
+
+void ux1_clock_init(ux1_clock *c);
+void ux1_clock_push(ux1_clock *c, uint64_t frame, uint64_t host_ns);  // updates `fit`
+
+// Host time (ns) at which a bus frame starts, and the (fractional) frame at a host time.
+uint64_t ux1_clock_host(const ux1_clock_fit *f, uint64_t frame);
+double ux1_clock_frames_since(const ux1_clock_fit *f, uint64_t frame, uint64_t host_ns);
+
+#endif
