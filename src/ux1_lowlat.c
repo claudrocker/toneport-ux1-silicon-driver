@@ -32,6 +32,7 @@ typedef struct {
     _Atomic uint64_t frame;  // first frame the buffer currently holds
     uint8_t *buf;
     volatile IOUSBLowLatencyIsocFrame *fl;
+    _Atomic int read_len;    // IN: bytes the processing thread took before the count was published; 0 = none
 } slot;
 
 struct engine {
@@ -129,6 +130,9 @@ static void on_complete(void *ref, IOReturn result, void *arg0) {
         ux1_clock_fit f = current_fit(e);
         double late = signed_ns(to_ns(stamp), ux1_clock_host(&f, e->f0 + first + 1));
         if (late > e->worst_in_ns) e->worst_in_ns = late;
+        // The processing thread inferred the length from the data: hold it to the real one.
+        int read_len = atomic_load(&s->read_len);
+        if (read_len && read_len != s->fl[i].frActCount) ux1_acct_mark(&e->acct_in, first, UX1_FR_LATE);
         if (e->o->capture) e->o->capture(e->o->ctx, first, s->buf, s->fl[i].frActCount);
     }
 }
@@ -146,7 +150,12 @@ static void submit(engine *e, slot *s, uint64_t frame) {
         s->fl[i].frActCount = 0;
         bytes += len;
     }
-    if (!s->is_in) memset(s->buf, 0, (size_t)bytes);  // silence until the processing thread writes
+    if (s->is_in) {
+        ux1_blank_fill(s->buf, bytes, e->fmt->bytes_per_sample);
+        atomic_store(&s->read_len, 0);
+    } else {
+        memset(s->buf, 0, (size_t)bytes);  // silence until the processing thread writes
+    }
     atomic_store_explicit(&s->frame, frame, memory_order_release);
     IOUSBLowLatencyIsocFrame *fl = (IOUSBLowLatencyIsocFrame *)s->fl;
     IOReturn r = s->is_in ? (*intf)->LowLatencyReadIsochPipeAsync(intf, e->io->pipe_in, s->buf, e->f0 + frame,
@@ -198,18 +207,25 @@ static int go_realtime(int period_ms) {
 
 // Copies one IN packet out of the shared buffer. Returns its length, or -1
 // when it has not arrived, failed, or its buffer was already reused.
+// The data reaches the buffer on time, but the kernel sometimes publishes the
+// packet's byte count several ms later. So when the count is missing, the
+// length is taken from how much of the blank pattern was overwritten.
 static int read_in(engine *e, uint64_t frame, uint8_t *dst, int *failed) {
     slot *s = &e->in[frame % IN_SLOTS];
     *failed = 0;
     if (atomic_load_explicit(&s->frame, memory_order_acquire) != frame) return -1;
-    int len = s->fl[0].frActCount;
-    if (len == 0) {
-        *failed = ux1_acct_has(&e->acct_in, frame, UX1_FR_FAILED);
-        return -1;
-    }
+    int len = s->fl[0].frActCount, max = e->io->max_in < MAX_PACKET ? e->io->max_in : MAX_PACKET;
     atomic_thread_fence(memory_order_acquire);
-    if (len > MAX_PACKET) len = MAX_PACKET;
-    memcpy(dst, s->buf, (size_t)len);
+    memcpy(dst, s->buf, (size_t)max);
+    if (len == 0) {
+        int fb = ux1_frame_bytes(e->fmt), least = (ux1_frame_len(e->fmt->rate, 0) - 1) * fb;
+        len = ux1_blank_used(dst, max, e->fmt->bytes_per_sample);
+        if (len < least) {
+            *failed = ux1_acct_has(&e->acct_in, frame, UX1_FR_FAILED);
+            return -1;
+        }
+        atomic_store(&s->read_len, len);
+    }
     atomic_thread_fence(memory_order_acquire);
     return atomic_load_explicit(&s->frame, memory_order_relaxed) == frame ? len : -1;
 }

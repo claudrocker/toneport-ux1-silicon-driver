@@ -146,6 +146,18 @@ static void test_frames(void) {
     ux1_acct_free(&a);
 }
 
+static void test_blank(void) {
+    for (int bps = 2; bps <= 3; bps++) {
+        uint8_t b[300];
+        ux1_blank_fill(b, 47 * 2 * bps, bps);
+        CHECK(ux1_blank_used(b, 47 * 2 * bps, bps) == 0);
+        memset(b, 0, (size_t)(44 * 2 * bps));  // digital silence counts as received
+        CHECK(ux1_blank_used(b, 47 * 2 * bps, bps) == 44 * 2 * bps);
+        ux1_encode_frame(b + 44 * 2 * bps, -1.0, -1.0, bps);  // so does clipped audio
+        CHECK(ux1_blank_used(b, 47 * 2 * bps, bps) == 45 * 2 * bps);
+    }
+}
+
 static void test_in_anchor(void) {
     // The device's 45-sample packets fall on other frames than ours (phase 7).
     ux1_in_anchor a;
@@ -337,6 +349,7 @@ int main(void) {
     srand(1);
     test_protocol();
     test_frames();
+    test_blank();
     test_in_anchor();
     test_clock();
     test_dropout();

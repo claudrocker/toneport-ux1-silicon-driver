@@ -28,6 +28,12 @@ void ux1_in_anchor_init(ux1_in_anchor *a, uint32_t rate);
 // for every frame in order; `count` is the samples received, or -1 if lost.
 uint64_t ux1_in_anchor_next(ux1_in_anchor *a, uint64_t n, int count);
 
+// Blank pattern for receive buffers: whole stereo frames at (minimum, minimum
+// + 1), which no real signal holds. Used to see how much of a buffer a packet
+// has overwritten.
+void ux1_blank_fill(uint8_t *buf, int bytes, int bytes_per_sample);
+int ux1_blank_used(const uint8_t *buf, int bytes, int bytes_per_sample);  // bytes up to the last written frame
+
 // ---------------------------------------------------------------------------
 // Accounting: one flag byte per frame of the run, safe to update from two threads.
 

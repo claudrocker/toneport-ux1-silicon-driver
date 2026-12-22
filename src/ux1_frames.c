@@ -17,6 +17,21 @@ uint64_t ux1_in_anchor_next(ux1_in_anchor *a, uint64_t n, int count) {
     return at;
 }
 
+// Little-endian 0x8000, 0x8001 (or 0x800000, 0x800001).
+static uint8_t blank_byte(int i, int bps) { return i == bps - 1 || i == 2 * bps - 1 ? 0x80 : i == bps ? 0x01 : 0; }
+
+void ux1_blank_fill(uint8_t *buf, int bytes, int bps) {
+    for (int i = 0; i < bytes; i++) buf[i] = blank_byte(i % (2 * bps), bps);
+}
+
+int ux1_blank_used(const uint8_t *buf, int bytes, int bps) {
+    int fb = 2 * bps, n = bytes / fb;
+    for (; n > 0; n--)
+        for (int i = 0; i < fb; i++)
+            if (buf[(n - 1) * fb + i] != blank_byte(i, bps)) return n * fb;
+    return 0;
+}
+
 int ux1_acct_init(ux1_acct *a, uint64_t frames) {
     a->frames = frames;
     a->flags = calloc(frames ? frames : 1, sizeof *a->flags);
