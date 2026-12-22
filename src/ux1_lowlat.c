@@ -12,10 +12,10 @@
 #include <unistd.h>
 
 #define OUT_XFER 8          // frames per OUT transfer
-#define OUT_AHEAD 128       // frames queued ahead
-#define OUT_SLOTS 18
-#define IN_AHEAD 96
-#define IN_SLOTS 128        // one frame each; completed ones stay readable for 32 ms
+#define OUT_AHEAD 256       // frames queued ahead: how long this thread may be held up, not latency
+#define OUT_SLOTS 34
+#define IN_AHEAD 256
+#define IN_SLOTS 288        // one frame each; completed ones stay readable for 32 ms
 #define MIN_AHEAD 3         // frames: anything closer is not submitted any more
 #define LEAD_IN 50          // frames from the first submission to frame 0
 #define MAX_PACKET 512
@@ -358,6 +358,7 @@ int ux1_ll_run(ux1_io *io, const ux1_format *fmt, const ux1_ll_opts *o, ux1_ll_r
     }
     uint64_t next_edge = now_ns() + EDGE_EVERY_NS;
     int stalled = !o->stall_usb_ms;
+    uint64_t last_pump = now_ns();
     while (r == kIOReturnSuccess) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.002, true);
         int64_t now = frame_now(e), end = (int64_t)atomic_load(&e->end);
@@ -366,6 +367,9 @@ int ux1_ll_run(ux1_io *io, const ux1_format *fmt, const ux1_ll_opts *o, ux1_ll_r
             stalled = 1;
         }
         pump(e);
+        uint64_t t = now_ns();
+        res->worst_usb_gap_ms = fmax(res->worst_usb_gap_ms, (double)(t - last_pump) / 1e6);
+        last_pump = t;
         if (now_ns() >= next_edge) {
             r = clock_edge(e);
             next_edge = now_ns() + EDGE_EVERY_NS;

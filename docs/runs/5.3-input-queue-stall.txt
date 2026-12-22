@@ -1,0 +1,7 @@
+Input frames missed while monitoring, and the deeper queues (silent runs, alt 2)
+
+Monitoring, 40 s, queues IN 96 / OUT 128 ms:  IN 14 missed at 5.060 s, OUT 0 missed
+Stall 110 ms,     queues IN 96 / OUT 128 ms:  IN 23 missed, OUT 0 missed
+Stall 110 ms,     queues 256 / 256 ms:        IN 0, OUT 0 missed (refilled after 114.7 ms)
+Stall 230 ms,     queues 256 / 256 ms:        IN 0, OUT 0 missed (refilled after 236.4 ms)
+1+1 ms, 30 s under CPU load, 256 / 256 ms:    IN 0, OUT 0 missed (refilled after at most 25.1 ms)

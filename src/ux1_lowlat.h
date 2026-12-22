@@ -46,6 +46,7 @@ typedef struct {
     int first_bad_known;
     uint64_t first_bad;       // first frame that failed, was missed or was late
     double worst_wake_ms;     // processing thread woke this much after it asked
+    double worst_usb_gap_ms;  // longest time the USB thread went without refilling the queues
     double worst_in_ms;       // input packet arrival relative to the end of its frame
     double min_out_lead_ms;   // from the end of an output write to the start of its frame
     double clock_ppm, clock_scatter_us;

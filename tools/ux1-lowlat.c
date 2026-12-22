@@ -399,6 +399,8 @@ static void json_streams(const ux1_ll_result *l) {
     }
     printf(",");
     json_num("worst_wake_ms", l->worst_wake_ms);
+    printf(",");
+    json_num("worst_usb_gap_ms", l->worst_usb_gap_ms);
     printf(",\"realtime\":%s,", l->realtime ? "true" : "false");
     json_num("clock_ppm", l->clock_ppm);
     printf(",");
@@ -456,6 +458,7 @@ static void print_streams(const ux1_ll_result *l) {
         printf("  First bad:  frame %llu (%.3f s)\n", (unsigned long long)l->first_bad, (double)l->first_bad / 1000);
     printf("  Wake-up:    at worst %.3f ms late%s\n", l->worst_wake_ms,
            l->realtime ? "" : " (real-time priority was REFUSED)");
+    printf("  USB queue:  refilled at worst after %.1f ms\n", l->worst_usb_gap_ms);
 }
 
 static void print_run(const run_report *r, const ux1_format *fmt) {

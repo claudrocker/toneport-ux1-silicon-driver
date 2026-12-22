@@ -35,7 +35,9 @@ What the macOS SDK headers offer (read, not yet tried):
 ## Decisions
 
 ### D1. Deep queue, late writes
-Transfers for both directions are submitted well ahead, on explicit frames: OUT in transfers of 8 frames, 128 ms deep; IN in transfers of **1 frame**, about 96 ms deep. OUT buffers start as silence. The processing thread writes each OUT packet only `safety` ms before its frame, and reads each IN packet from the shared buffer without waiting for a callback. Queue depth then protects against slow resubmission without adding latency. Completed IN buffers are kept for another 32 ms before reuse, so that the processing thread never reads a recycled one.
+Transfers for both directions are submitted well ahead, on explicit frames: OUT in transfers of 8 frames and IN in transfers of **1 frame**, both 256 ms deep. OUT buffers start as silence. The processing thread writes each OUT packet only `safety` ms before its frame, and reads each IN packet from the shared buffer without waiting for a callback. Queue depth then protects against slow resubmission without adding latency. Completed IN buffers are kept for another 32 ms before reuse, so that the processing thread never reads a recycled one.
+
+The queues were first 128 ms (OUT) and 96 ms (IN) deep. One 40 s monitoring run then missed 14 IN frames and no OUT frame. Stalling the USB thread for 110 ms on purpose gives the same pattern (23 IN missed, no OUT missed), so a hold-up of that length is the likely cause. At 256 ms, stalls of 110 and 230 ms are clean in both directions. The report now gives the longest time between refills.
 
 **Gate result (2026-12-22, details in `docs/protocol.md`):**
 - H1 holds. Audio written up to the start of its frame is sent; audio written after it is lost, although USB still reports success.
