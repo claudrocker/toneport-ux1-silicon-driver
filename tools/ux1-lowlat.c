@@ -541,6 +541,7 @@ static void usage(FILE *f) {
                "                  [--stall-processing MS] [--stall-usb MS]   (fault injection, for tests)\n"
                "       ux1-lowlat --monitor [--gain -60..0 (dB)] [--seconds 1-300] [--round-trip 0-100 (ms)]\n"
                "                  [--alt 1-4] [--period 1-8] [--safety 1-64] [--load] [--json]\n"
+               "       ux1-lowlat --version\n"
                "Measuring needs a cable from a UX1 output to the instrument input, and the headphones off.\n"
                "--monitor plays the instrument input on the outputs, and refuses to start with that cable.\n"
                "exit status: 0 ok (clean or not), 1 error, 2 not found, 4 busy, 6 no loopback signal\n");
@@ -596,6 +597,9 @@ int main(int argc, char **argv) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "-h") || !strcmp(a, "--help")) {
             usage(stdout);
+            return UX1_EXIT_OK;
+        } else if (!strcmp(a, "--version")) {
+            printf("ux1-lowlat %s\n", UX1_VERSION);
             return UX1_EXIT_OK;
         } else if (!strcmp(a, "--json")) json = 1;
         else if (!strcmp(a, "--load")) lo.load = 1;

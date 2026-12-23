@@ -3,6 +3,14 @@ CFLAGS  ?= -std=c11 -O2 -g
 CFLAGS  += -Wall -Wextra -Werror -Isrc
 LDFLAGS ?=
 
+# The project's version. The rules are in openspec/specs/versioning/spec.md.
+UX1_VERSION := $(shell awk '/^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$$/ { v = $$0 } \
+                 END { if (NR == 1) print v }' VERSION 2>/dev/null)
+ifeq ($(UX1_VERSION),)
+$(error the file VERSION is missing or malformed: it must hold one line such as 0.0.5)
+endif
+VERSION_FLAG := -DUX1_VERSION='"$(UX1_VERSION)"'
+
 # `make test SAN=1` builds everything with AddressSanitizer + UBSan.
 ifeq ($(SAN),1)
 CFLAGS  += -fsanitize=address,undefined -fno-omit-frame-pointer
@@ -27,17 +35,17 @@ all: $(BUILD)/ux1-discover $(BUILD)/ux1-capture $(BUILD)/ux1-play $(BUILD)/ux1-l
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/ux1-discover: tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) src/*.h | $(BUILD)
-	$(CC) $(CFLAGS) tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) $(LDFLAGS) $(DARWIN_LIBS) -o $@
+$(BUILD)/ux1-discover: tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) src/*.h VERSION | $(BUILD)
+	$(CC) $(CFLAGS) $(VERSION_FLAG) tools/ux1-discover.c src/ux1_usb_darwin.c $(CORE) $(LDFLAGS) $(DARWIN_LIBS) -o $@
 
-$(BUILD)/ux1-capture: tools/ux1-capture.c $(USB) $(AUDIO) src/*.h | $(BUILD)
-	$(CC) $(CFLAGS) $(LIBUSB_CFLAGS) tools/ux1-capture.c $(USB) $(AUDIO) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
+$(BUILD)/ux1-capture: tools/ux1-capture.c $(USB) $(AUDIO) src/*.h VERSION | $(BUILD)
+	$(CC) $(CFLAGS) $(VERSION_FLAG) $(LIBUSB_CFLAGS) tools/ux1-capture.c $(USB) $(AUDIO) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
 
-$(BUILD)/ux1-play: tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) src/*.h | $(BUILD)
-	$(CC) $(CFLAGS) $(LIBUSB_CFLAGS) tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
+$(BUILD)/ux1-play: tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) src/*.h VERSION | $(BUILD)
+	$(CC) $(CFLAGS) $(VERSION_FLAG) $(LIBUSB_CFLAGS) tools/ux1-play.c $(USB) $(AUDIO) $(PLAY) $(LDFLAGS) $(LIBUSB_LIBS) -o $@
 
-$(BUILD)/ux1-lowlat: tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_lowlat.c $(LOWLAT) src/*.h | $(BUILD)
-	$(CC) $(CFLAGS) tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_lowlat.c $(LOWLAT) $(LDFLAGS) $(DARWIN_LIBS) -o $@
+$(BUILD)/ux1-lowlat: tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_lowlat.c $(LOWLAT) src/*.h VERSION | $(BUILD)
+	$(CC) $(CFLAGS) $(VERSION_FLAG) tools/ux1-lowlat.c src/ux1_iokit.c src/ux1_lowlat.c $(LOWLAT) $(LDFLAGS) $(DARWIN_LIBS) -o $@
 
 $(BUILD)/test_descriptor: tests/test_descriptor.c $(CORE) src/*.h | $(BUILD)
 	$(CC) $(CFLAGS) -DFIXTURE_DIR='"fixtures"' tests/test_descriptor.c $(CORE) $(LDFLAGS) -o $@

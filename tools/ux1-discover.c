@@ -142,6 +142,7 @@ static void usage(FILE *f) {
             "  --json            print one JSON document on stdout\n"
             "  --save FILE       also write the unit's raw configuration descriptor to FILE\n"
             "  --from-file FILE  validate a saved descriptor instead of reading USB\n"
+            "  --version         print the version and exit\n"
             "exit status: 0 match, 1 error, 2 not found, 3 mismatch\n");
 }
 
@@ -161,7 +162,10 @@ int main(int argc, char **argv) {
         if (!strcmp(argv[i], "--json")) json = 1;
         else if (!strcmp(argv[i], "--save") && i + 1 < argc) save = argv[++i];
         else if (!strcmp(argv[i], "--from-file") && i + 1 < argc) from = argv[++i];
-        else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
+        else if (!strcmp(argv[i], "--version")) {
+            printf("ux1-discover %s\n", UX1_VERSION);
+            return EXIT_MATCH;
+        } else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
             usage(stdout);
             return EXIT_MATCH;
         } else {

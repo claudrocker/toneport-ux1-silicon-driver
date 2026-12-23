@@ -199,6 +199,7 @@ static void print_human(const report_t *r) {
 static void usage(FILE *f) {
     fprintf(f, "usage: ux1-capture -o FILE.wav [--alt 1-4] [--input instrument|mic|line|inst+mic]\n"
                "                   [--seconds 1-60] [--duplex] [--raw FILE] [--json]\n"
+               "       ux1-capture --version\n"
                "exit status: 0 ok, 1 error, 2 not found, 4 busy, 5 no audio data\n");
 }
 
@@ -219,6 +220,9 @@ int main(int argc, char **argv) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "-h") || !strcmp(a, "--help")) {
             usage(stdout);
+            return UX1_EXIT_OK;
+        } else if (!strcmp(a, "--version")) {
+            printf("ux1-capture %s\n", UX1_VERSION);
             return UX1_EXIT_OK;
         } else if (!strcmp(a, "--duplex")) duplex = 1;
         else if (!strcmp(a, "--json")) json = 1;
