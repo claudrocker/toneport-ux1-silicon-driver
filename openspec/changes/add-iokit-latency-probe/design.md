@@ -83,7 +83,7 @@ The sweep only screens settings, with about 5 s each. A result counts only after
 
 ### D10. Monitoring path
 IN right channel (the one at full level) → fixed gain → peak limiter with instant attack at −6 dBFS → both OUT channels.
-- **Cable check:** a 200 ms pseudo-random burst at −50 dBFS on each output channel in turn, detected by cross-correlation against the known sequence, so a ringing guitar does not trigger it. It is audible as a faint hiss.
+- **Cable check:** a 200 ms pseudo-random burst at −50 dBFS on each output channel in turn, detected by cross-correlation against the known sequence, so a ringing guitar does not trigger it. It is audible as a faint hiss. The volume knob also attenuates the rear outputs and cannot be read, so with the knob near zero a cable goes unnoticed; the runaway stop covers that case, as verified on hardware.
 - **Runaway:** limiter at its ceiling for more than 500 ms in total within 1 s → fade out over 50 ms and stop.
 - **Late or lost input** plays as silence.
 
