@@ -28,7 +28,7 @@ The version follows [Semantic Versioning](https://semver.org) and is in the [`VE
 
 - **`0.0.x` (beta, now):** the last number goes up by one for each finished change that alters what the software does. Single commits and documentation do not count.
 - **`0.1.0`:** the first version that records and plays in an audio app through the Core Audio driver.
-- **`1.0.0`:** ready for daily use.
+- **`1.0.0`:** ready for daily use. Never before the driver has a first working version.
 
 The full rules are in the [versioning spec](openspec/specs/versioning/spec.md).
 

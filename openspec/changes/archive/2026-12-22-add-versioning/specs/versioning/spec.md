@@ -25,11 +25,15 @@ Until the UX1 works as a Core Audio device, the version SHALL be `0.0.PATCH`. PA
 - **THEN** the version stays the same
 
 ### Requirement: Leaving the beta numbering
-The first version in which the UX1 records and plays as a Core Audio device in an audio application SHALL be 0.1.0. From then on, new features SHALL raise MINOR and set PATCH to zero, and fixes SHALL raise PATCH. Version 1.0.0 SHALL be declared only by the user's decision; after it, incompatible changes SHALL raise MAJOR.
+The first version in which the UX1 records and plays as a Core Audio device in an audio application SHALL be 0.1.0. From then on, new features SHALL raise MINOR and set PATCH to zero, and fixes SHALL raise PATCH. MAJOR SHALL stay at 0 until a working version of the driver exists, and 1.0.0 SHALL then be declared only by the user's decision. After it, incompatible changes SHALL raise MAJOR.
 
 #### Scenario: First working driver
 - **WHEN** the UX1 first records and plays in GarageBand through the driver
 - **THEN** that version is 0.1.0
+
+#### Scenario: No working driver yet
+- **WHEN** the UX1 does not yet work as a Core Audio device, however many changes are finished
+- **THEN** the version stays below 0.1.0, and so below 1.0.0
 
 #### Scenario: Fix after the first driver
 - **WHEN** the version is 0.1.0 and a change that only fixes a defect is merged into `develop`
