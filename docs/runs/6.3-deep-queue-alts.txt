@@ -1,0 +1,45 @@
+$ ux1-lowlat --alt 1 --period 1 --safety 2
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        1, 48000 Hz, 16-bit; clicks and 440 Hz tone at -32.0 dBFS, 5 s per run
+  Setting:    period 1 ms + safety 2 ms = host delay 3 ms
+  Start:      bus frame 90305169; clock +16.9 ppm, scatter 2.6 us
+  IN:         5000 of 5000 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.561 ms from its frame's end
+  OUT:        5000 of 5000 frames, 0 failed, 0 missed, 0 late; written at least 1.934 ms before its frame
+  Wake-up:    at worst 0.064 ms late
+  USB queue:  refilled at worst after 8.3 ms
+  Clicks:     8 sent, 8 detected, 0 stray (peak -25.18 dBFS, floor -82.49 dBFS rms)
+  Round trip: min 194, median 194.0, max 194 samples = 4.042 / 4.042 / 4.042 ms; shift +0.0 samples
+  Dropouts:   0
+  Verdict:    clean
+exit 0
+$ ux1-lowlat --alt 3 --period 1 --safety 2
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        3, 48000 Hz, 24-bit; clicks and 440 Hz tone at -32.0 dBFS, 5 s per run
+  Setting:    period 1 ms + safety 2 ms = host delay 3 ms
+  Start:      bus frame 90312259; clock +16.6 ppm, scatter 2.3 us
+  IN:         5000 of 5000 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.559 ms from its frame's end
+  OUT:        5000 of 5000 frames, 0 failed, 0 missed, 0 late; written at least 1.927 ms before its frame
+  Wake-up:    at worst 0.070 ms late
+  USB queue:  refilled at worst after 5.9 ms
+  Clicks:     8 sent, 8 detected, 0 stray (peak -25.19 dBFS, floor -82.50 dBFS rms)
+  Round trip: min 162, median 162.0, max 162 samples = 3.375 / 3.375 / 3.375 ms; shift +0.0 samples
+  Dropouts:   0
+  Verdict:    clean
+exit 0
+$ ux1-lowlat --alt 4 --period 1 --safety 2
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        4, 44100 Hz, 24-bit; clicks and 440 Hz tone at -32.0 dBFS, 5 s per run
+  Setting:    period 1 ms + safety 2 ms = host delay 3 ms
+  Start:      bus frame 90319341; clock +16.8 ppm, scatter 2.0 us
+  IN:         5000 of 5000 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.563 ms from its frame's end
+  OUT:        5000 of 5000 frames, 0 failed, 0 missed, 0 late; written at least 1.879 ms before its frame
+  Wake-up:    at worst 0.118 ms late
+  USB queue:  refilled at worst after 7.5 ms
+  Clicks:     8 sent, 8 detected, 0 stray (peak -25.14 dBFS, floor -82.65 dBFS rms)
+  Round trip: min 153, median 153.0, max 153 samples = 3.469 / 3.469 / 3.469 ms; shift +0.0 samples
+  Dropouts:   0
+  Verdict:    clean
+exit 0
