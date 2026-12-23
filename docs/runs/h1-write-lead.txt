@@ -1,0 +1,31 @@
+# H1: click written into an already submitted OUT buffer; lead = frame start (edge clock) minus end of write.
+# alt 2, -32 dBFS, loopback cable, 2026-12-22, throwaway spike
+frame number edges           n   430 vs edge fit: mean     +0.0 us, sd    0.5, min -2.9 max +3.3
+GetBusFrameNumberWithTime    n   430 vs edge fit: mean   +472.5 us, sd   85.7, min +78.6 max +637.0
+frTimeStamp of IN packets    n  9000 vs edge fit: mean   +385.6 us, sd   22.6, min +260.9 max +437.0
+lead  +39.421 ms  returned peak 0.3847  sent
+lead  +39.359 ms  returned peak 0.3855  sent
+lead   +0.425 ms  returned peak 0.3845  sent
+lead   +0.363 ms  returned peak 0.3843  sent
+lead   +0.228 ms  returned peak 0.3838  sent
+lead   +0.130 ms  returned peak 0.3834  sent
+lead   +0.066 ms  returned peak 0.3846  sent
+lead   +0.030 ms  returned peak 0.3857  sent
+lead   -0.032 ms  returned peak 0.0007  LOST
+lead   -0.064 ms  returned peak 0.0009  LOST
+lead   -0.129 ms  returned peak 0.0004  LOST
+lead   -0.160 ms  returned peak 0.0004  LOST
+lead   -0.223 ms  returned peak 0.0004  LOST
+lead   -0.226 ms  returned peak 0.0006  LOST
+lead   -0.254 ms  returned peak 0.0004  LOST
+lead   -0.257 ms  returned peak 0.0008  LOST
+lead   -0.320 ms  returned peak 0.0004  LOST
+lead   -0.349 ms  returned peak 0.0004  LOST
+lead   -0.352 ms  returned peak 0.0009  LOST
+lead   -0.415 ms  returned peak 0.0005  LOST
+lead   -0.418 ms  returned peak 0.0008  LOST
+lead   -0.446 ms  returned peak 0.0008  LOST
+lead   -0.509 ms  returned peak 0.0004  LOST
+lead   -0.512 ms  returned peak 0.0004  LOST
+lead   -0.545 ms  returned peak 0.0006  LOST
+lead   -0.605 ms  returned peak 0.0004  LOST

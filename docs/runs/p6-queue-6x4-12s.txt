@@ -1,0 +1,12 @@
+TonePort UX1 loopback test
+  Device:     firmware 192 (0xc0), serial 1519786
+  Alt:        2, 44100 Hz, 16-bit, 2 ch
+  Source:     click every 250 ms, -32.0 dBFS, channel both
+  Queue:      6 transfers x 4 packets = 24 ms
+  Duration:   12.000 s bus time, 12.00 s wall
+  OUT:        12000 packets, 0 failed, 529200 frames
+  Frame rate: 44101.2/s measured, 44100/s expected (OUT slip -0.3 ms)
+  IN:         12000 packets, 0 empty, 0 failed, 529200 frames (slip -0.3 ms)
+  Clicks:     47 sent, 47 detected, 0 stray (channel R peak -8.16 dBFS, floor -78.92 dBFS rms)
+  Delay:      min 242, median 242.0, max 242 frames = 5.488 / 5.488 / 5.488 ms
+  Result:     ok

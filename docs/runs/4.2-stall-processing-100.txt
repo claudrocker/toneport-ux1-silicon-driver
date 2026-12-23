@@ -1,0 +1,13 @@
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        2, 44100 Hz, 16-bit; clicks and 440 Hz tone at -32.0 dBFS, 5 s per run
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms
+  Start:      bus frame 74813553; clock +12.7 ppm, scatter 1.1 us
+  IN:         5000 of 5000 frames, 0 failed, 0 missed, 71 late; arrived at worst -0.575 ms from its frame's end
+  OUT:        5000 of 5000 frames, 0 failed, 0 missed, 93 late; written at least 0.516 ms before its frame
+  First bad:  frame 2500 (2.500 s)
+  Wake-up:    at worst 96.039 ms late
+  Clicks:     8 sent, 8 detected, 0 stray (peak -8.65 dBFS, floor -79.20 dBFS rms)
+  Round trip: min 153, median 153.0, max 153 samples = 3.469 / 3.469 / 3.469 ms; shift +0.0 samples
+  Dropouts:   1, the first at 2.515 s
+  Verdict:    NOT CLEAN: input frames: 0 failed, 0 missed, 71 late; dropouts in the tone

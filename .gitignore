@@ -1,1 +1,5 @@
 build/
+
+# Large capture artifacts; the text reports are the evidence
+docs/runs/*.wav
+docs/runs/*.raw

@@ -1,0 +1,8 @@
+Cable reseated, volume knob at half
+$ ux1-lowlat --monitor --gain -40 --seconds 3
+TonePort UX1 live monitoring
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms, gain -40.0 dB
+  Cable left : none (score 5.4, -54.2 dB)
+  Cable right: FOUND (score 72.1, 4.8 dB)
+  Result:     the right output is connected to the instrument input: remove that cable before monitoring
+exit 1

@@ -1,0 +1,5 @@
+TonePort UX1 live monitoring
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms, gain -40.0 dB
+  Cable left : none (score 18.2, -40.1 dB)
+  Cable right: FOUND (score 71.9, 21.5 dB)
+  Result:     the right output is connected to the instrument input: remove that cable before monitoring

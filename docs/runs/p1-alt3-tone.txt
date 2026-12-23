@@ -1,0 +1,12 @@
+TonePort UX1 loopback test
+  Device:     firmware 192 (0xc0), serial 1519786
+  Alt:        3, 48000 Hz, 24-bit, 2 ch
+  Source:     440.00 Hz tone, -32.0 dBFS, channel both
+  Queue:      8 transfers x 8 packets = 64 ms
+  Duration:   5.000 s bus time, 5.00 s wall
+  OUT:        5000 packets, 0 failed, 240000 frames
+  Frame rate: 48001.7/s measured, 48000/s expected (OUT slip -0.2 ms)
+  IN:         5000 packets, 0 empty, 0 failed, 240000 frames (slip -0.4 ms)
+  Channel L:  peak  -32.08 dBFS, rms  -35.44 dBFS, floor -100.67 dBFS, dominant 439.99 Hz
+  Channel R:  peak   -7.99 dBFS, rms  -11.35 dBFS, floor  -79.44 dBFS, dominant 439.99 Hz
+  Result:     ok

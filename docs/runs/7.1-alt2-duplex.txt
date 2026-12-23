@@ -1,0 +1,15 @@
+TonePort UX1 capture
+  Device:     firmware 192 (0xc0), serial 1519786
+  Input:      instrument
+  Mode:       duplex (silence on EP 0x01)
+  Alt:        2, assumed format 44100 Hz, 16-bit, 2 ch; max packet IN 188 / OUT 180 B
+  Duration:   5.000 s bus time (5000 packets), 5.00 s wall
+  Packets:    0 empty, 0 failed, sizes 176..180 B
+              size histogram: 176 B x 4500, 180 B x 500
+  Byte rate:  176400 B/s measured, 176400 B/s expected (+0.00%)
+  Channel L:  peak  -36.72 dBFS, rms  -50.70 dBFS, dominant 518.12 Hz
+  Channel R:  peak  -12.62 dBFS, rms  -26.60 dBFS, dominant 518.12 Hz
+  Audio:      882000 bytes, 220500 frames, 0 leftover bytes
+  OUT:        5000 packets, 0 failed
+  WAV:        docs/runs/7.1-alt2-duplex.wav
+  Result:     ok

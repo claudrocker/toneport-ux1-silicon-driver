@@ -1,0 +1,15 @@
+TonePort UX1 capture
+  Device:     firmware 192 (0xc0), serial 1519786
+  Input:      instrument
+  Mode:       capture only
+  Alt:        3, assumed format 48000 Hz, 24-bit, 2 ch; max packet IN 300 / OUT 288 B
+  Duration:   5.000 s bus time (5000 packets), 5.00 s wall
+  Packets:    0 empty, 0 failed, sizes 288..288 B
+              size histogram: 288 B x 5000
+  Byte rate:  288000 B/s measured, 288000 B/s expected (+0.00%)
+  Channel L:  peak  -51.28 dBFS, rms  -54.44 dBFS, dominant 439.97 Hz
+  Channel R:  peak  -27.25 dBFS, rms  -30.38 dBFS, dominant 439.97 Hz
+  Audio:      1440000 bytes, 240000 frames, 0 leftover bytes
+  WAV:        docs/runs/7.2-alt3-tone.wav
+  Raw dump:   docs/runs/7.2-alt3.raw
+  Result:     ok

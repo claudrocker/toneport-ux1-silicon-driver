@@ -1,0 +1,14 @@
+TonePort UX1 capture
+  Device:     firmware 192 (0xc0), serial 1519786
+  Input:      instrument
+  Mode:       capture only
+  Alt:        2, assumed format 44100 Hz, 16-bit, 2 ch; max packet IN 188 / OUT 180 B
+  Duration:   5.000 s bus time (5000 packets), 5.00 s wall
+  Packets:    0 empty, 0 failed, sizes 176..180 B
+              size histogram: 176 B x 4500, 180 B x 500
+  Byte rate:  176400 B/s measured, 176400 B/s expected (+0.00%)
+  Channel L:  peak  -50.94 dBFS, rms  -54.08 dBFS, dominant 440.00 Hz
+  Channel R:  peak  -26.89 dBFS, rms  -30.01 dBFS, dominant 440.00 Hz
+  Audio:      882000 bytes, 220500 frames, 0 leftover bytes
+  WAV:        docs/runs/7.2-alt2-tone.wav
+  Result:     ok
