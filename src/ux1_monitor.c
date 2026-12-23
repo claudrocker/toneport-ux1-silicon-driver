@@ -82,7 +82,7 @@ double ux1_line_get(const ux1_delay_line *l, uint64_t out_pos) {
 // ---------------------------------------------------------------------------
 
 #define PROBE_SCORE 7.0       // chance alone reaches about 3.5 over 1000 lags
-#define PROBE_MIN_GAIN -30.0  // weaker returns are crosstalk and cannot feed back
+#define PROBE_MIN_GAIN -30.0  // weaker returns look like crosstalk; the volume knob can hide a cable this way
 
 void ux1_probe_fill(float *out, uint32_t len, uint32_t seed) {
     float a = (float)ux1_level_amplitude(UX1_PROBE_DBFS);

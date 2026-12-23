@@ -28,7 +28,7 @@ The monitoring gain SHALL default to −20 dB, and the user MAY choose from −6
 - **THEN** no output sample exceeds −6 dBFS
 
 ### Requirement: Loopback cable check
-Before it lets any input through, the system SHALL check whether an output is connected to the input, by sending a short quiet test signal on each output channel and looking for that same signal in the input. If it returns less than 30 dB below the level sent, the system SHALL refuse to monitor, tell the user to remove the cable and exit with the "error" status. A cable whose signal returns weaker than that, for example because the device's volume knob is near zero, MAY go undetected; runaway protection then covers feedback that appears later. The documentation SHALL tell the user to remove the cable before monitoring. Other sound on the input SHALL NOT be mistaken for the test signal.
+Before it lets any input through, the system SHALL send a short quiet test signal on each output channel and look for it in the input. If it returns less than 30 dB below the level sent, the system SHALL refuse to monitor and exit with the "error" status. A cable with a weaker return MAY go undetected, so the documentation SHALL tell the user to remove it. Other sound SHALL NOT be mistaken for the test signal.
 
 #### Scenario: Cable left connected
 - **WHEN** monitoring starts with a cable from either UX1 output to the instrument input and the volume knob at half
