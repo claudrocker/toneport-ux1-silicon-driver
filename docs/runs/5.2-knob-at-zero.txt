@@ -1,0 +1,26 @@
+Volume knob at zero, cable not touched since the run at half
+TonePort UX1 live monitoring
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms, gain -40.0 dB
+  Cable left : none (score 2.8, -59.9 dB)
+  Cable right: none (score 3.4, -58.0 dB)
+  Start:      bus frame 90527911; clock +16.8 ppm, scatter 2.0 us
+  IN:         2050 of 2050 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.560 ms from its frame's end
+  OUT:        2050 of 2050 frames, 0 failed, 0 missed, 0 late; written at least 7.850 ms before its frame
+  Wake-up:    at worst 0.149 ms late
+  USB queue:  refilled at worst after 17.4 ms
+  Level:      input peak -66.79 dBFS, output peak -106.79 dBFS (limit -6)
+  Result:     ok
+exit 0
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        2, 44100 Hz, 16-bit; clicks and 440 Hz tone at -32.0 dBFS, 4 s per run
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms
+  Start:      bus frame 90532051; clock +15.8 ppm, scatter 1.2 us
+  IN:         4000 of 4000 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.579 ms from its frame's end
+  OUT:        4000 of 4000 frames, 0 failed, 0 missed, 0 late; written at least 7.807 ms before its frame
+  Wake-up:    at worst 0.190 ms late
+  USB queue:  refilled at worst after 68.3 ms
+  Clicks:     8 sent, 0 detected, 0 stray (peak -69.78 dBFS, floor -82.59 dBFS rms)
+  No loopback signal was detected: check the cable from a UX1 output to the instrument input.
+  Verdict:    NOT CLEAN: no loopback signal
+exit 6

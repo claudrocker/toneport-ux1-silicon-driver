@@ -4,6 +4,8 @@
 #ifndef UX1_SESSION_H
 #define UX1_SESSION_H
 
+#include "ux1_protocol.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -14,17 +16,7 @@ typedef enum {
     UX1_SESSION_BUSY
 } ux1_session_status;
 
-typedef enum {
-    UX1_INPUT_INSTRUMENT = 0,
-    UX1_INPUT_MIC,
-    UX1_INPUT_LINE,
-    UX1_INPUT_INST_MIC
-} ux1_input;
-
 typedef struct ux1_session ux1_session;
-
-// Optional progress logger (e.g. to stderr).
-typedef void (*ux1_log_fn)(const char *msg);
 
 // Opens the single connected UX1, sets configuration 1 and claims interface 0.
 ux1_session_status ux1_session_open(ux1_session **out, ux1_log_fn log, char *err, size_t errlen);
@@ -50,9 +42,5 @@ int ux1_session_init(ux1_session *s, ux1_input input, char *err, size_t errlen);
 // Stops nothing by itself: callers stop streaming first. Selects alt 0,
 // releases interface 0 and closes the device. Safe to call with NULL.
 void ux1_session_close(ux1_session *s);
-
-const char *ux1_input_name(ux1_input in);
-uint16_t ux1_input_code(ux1_input in);
-int ux1_input_parse(const char *name, ux1_input *out);  // 0 on success
 
 #endif

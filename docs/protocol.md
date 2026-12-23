@@ -85,7 +85,7 @@ Verified with `build/ux1-play` (OpenSpec change `add-playback-probe`), 2026-12-2
 | 3 | 48 kHz, 24-bit packed, stereo | 439.99 Hz | [report](runs/p1-alt3-tone.txt) |
 | 4 | 44.1 kHz, 24-bit packed, stereo | 440.01 Hz | [report](runs/p1-alt4-tone.txt) |
 
-- **Loop gain:** the signal comes back about 24 dB hotter than it was sent, on R (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
+- **Loop gain:** the signal came back up to about 24 dB hotter than it was sent, on R; about 7-8 dB with the volume knob at about half (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
 - The returned level wanders slowly by a few tenths of a dB, equally on L and R and at 16 and 24 bit, so it is not a format problem.
 
 ### Channels and monitoring
@@ -125,12 +125,46 @@ The cause of the hard limit is libusb, not the device or the hub: on macOS it sc
 - libusb is therefore not a good base for the low-latency path. Scheduling isochronous transfers directly through IOKit, from a real-time thread, should allow much shorter queues, but how short is not yet known. `add-coreaudio-driver` should measure it first.
 - A driver must check bus frame continuity itself. Failed-packet counts do not reveal underruns.
 
+## Low-latency USB access through IOKit
+
+Verified with a throwaway spike (OpenSpec change `add-iokit-latency-probe`), 2026-12-22, same Mac (macOS 15.6.1) and hub, alternate setting 2, loopback cable. It used the `LowLatency*IsochPipeAsync` calls of `IOUSBLib`, whose buffers are shared with the kernel.
+
+- **H1: confirmed.** Output audio can be written into a transfer that was submitted long before. Everything written before the start of its bus frame was sent, down to 0.03 ms before it; everything written after the start was lost ([data](runs/h1-write-lead.txt)). USB reports those lost frames as successful, so the host has to check its own deadlines.
+- **H2: confirmed for the data, refuted for the frame list.** Each IN packet arrives about 0.4 ms after its frame starts. However, `updateFrequency` = 1 is not honored: the byte counts of all packets appear only when the whole transfer ends, up to 7 ms later with 8-frame transfers. IN transfers of one frame avoid this ([data](runs/h2-in-visibility.txt)).
+- **Bus clock:** `GetBusFrameNumberWithTime` returns the current time with a truncated frame number, so a pair is off by up to 1 ms (the header promises 200 µs). Polling for the moment when the frame number changes is accurate to about 3 µs.
+
+- **Late byte counts:** now and then the kernel publishes a packet's byte count up to about 5 ms late, although the data arrived on time. The engine therefore fills each IN buffer with a known pattern, detects arrival from the data itself, and checks the length against the count when the transfer completes.
+- **H3: confirmed at 44.1 kHz, with rare exceptions at 48 kHz.** Ten restarts gave a round trip of 153-154 samples (3.469-3.492 ms) once the host delay is subtracted ([data](runs/4.3-restarts.jsonl)). It was 3.375 ms at 48 kHz and 3.492 ms at alternate setting 4. This is the delay of the UX1 and the USB bus. At alternate setting 1, however, two of 15 later runs gave 194 and 168 samples instead of 161-162, constant within the run and otherwise clean ([194](runs/6.3-deep-queue-alts.txt)). The 168 came from the engine as it was before the queues were deepened, so that change is not the cause. Switching between 44.1 and 48 kHz did not reproduce it in 12 runs ([data](runs/6.3-format-switching.jsonl)). The cause is unknown; a driver should not assume that the delay is exactly the same after every start.
+- **H4: confirmed.** The lowest setting tried, period 1 ms + safety 1 ms = **2 ms of host delay**, was clean in 3 x 30 s idle, 3 x 30 s with every core busy ([idle](runs/4.5-confirm-1+1-idle.txt), [load](runs/4.5-confirm-1+1-load.txt)) and one [5-minute run](runs/4.5-confirm-1+1-5min.txt): 300,000 frames each way with no loss. Margins in that run: input arrived at least 0.537 ms before the end of its frame, output was written at least 0.477 ms before its frame, and the worst wake-up was 0.400 ms late. The smallest clean queue through libusb was 24 ms.
+- **H5: not decided.** In a [blind test](runs/listening-notes.md) the player rated totals of 5.5 and 9.5 ms as immediate (5 of 5), but also 27.5 ms; 15.5 and 21.5 ms got a 4. Every setting was comfortable, and the ratings do not follow the delay.
+- **Queue depth:** with 96 ms of IN transfers queued, a monitoring run missed 14 input frames, most likely because the thread that refills the queues was held up. Both queues are now 256 ms deep and survive stalls of 230 ms ([data](runs/5.3-input-queue-stall.txt)). Depth adds no latency. A 400 ms stall loses frames, is reported, and streaming recovers with the round trip within 2 samples of before ([data](runs/6.3-deep-queue-stall-usb-400.txt)).
+
+- **Volume knob:** it also sets the level of the rear analog outputs, not only of "Phones". With the cable untouched, a signal sent at -32 dBFS came back at about -25 dBFS with the knob at half, and nothing was detected with it at zero ([zero](runs/5.2-knob-at-zero.txt)); turning it up brought the signal back ([run](runs/5.2-runaway-stop.txt)). Earlier runs with the knob in an unrecorded position came back at about -8 dBFS. No way to read the knob from the host is known.
+- **Cable check and knob:** the check before monitoring finds the cable with the knob at half ([run](runs/5.2-knob-at-half.txt)) but not at zero. When the knob was then turned up at 0 dB gain, a real feedback loop built up; the output stayed within its -6 dBFS limit and the runaway stop ended monitoring ([run](runs/5.2-runaway-stop.txt)).
+
+- **Rear output distortion** ([data](runs/rear-output-distortion.txt), right output only, 440 Hz): with the knob at half, harmonics stay at or below 0.03 % at every level up to -0.1 dBFS, so the converter handles full scale. With the knob at maximum the level is 17 dB higher and still clean (0.01 %) up to -6 dBFS, and 0.18 % at -3 dBFS. Above that the measurement itself clips, so the last 3 dB at maximum are not known. The absolute level in volts was not measured.
+- **Dirty contacts:** before the knob had been turned end to end and the plugs reseated several times, the same test gave 2-8 % harmonics at low levels and a gain that drifted by up to about 1.7 dB within a run. Check that the gain is stable before trusting a loopback measurement.
+- **Line input: no signal seen yet.** With the cable in "Line In 2" and the source `0x0801` selected, nothing arrived. These runs came before the contacts were cleaned, so either the contact or the way the source is selected may be the cause.
+
+### Target for the Core Audio driver
+
+This is an **estimate** until the driver exists. The measured margins suggest safety offsets of about 1 ms (44 frames at 44.1 kHz) for input and for output, plus the 3.47 ms of the UX1 and the bus as reported latency. A client adds its own I/O buffer once in each direction:
+
+| Client buffer (44.1 kHz) | Buffers | Safety offsets | UX1 and bus | Estimated round trip |
+|---|---|---|---|---|
+| 32 frames | 1.5 ms | 2 ms | 3.5 ms | 6.9 ms |
+| 64 frames | 2.9 ms | 2 ms | 3.5 ms | 8.4 ms |
+| 128 frames | 5.8 ms | 2 ms | 3.5 ms | 11.3 ms |
+| 256 frames | 11.6 ms | 2 ms | 3.5 ms | 17.1 ms |
+
+The driver will run inside Core Audio's own processes, so its safety offsets have to be measured again there.
+
 ## Pitfalls observed
 
 - **A plug that is not fully seated** (an L-shaped jack) produced 50 Hz mains hum with odd harmonics (150/250 Hz) at about −46 dBFS on R, and no string signal at all (`runs/unseated-plug-sweep-*.txt`). If the captured signal is only steady hum, check the cable first.
 
 ## Still open
 
-- **Reported delay:** the user heard a small delay between playing and hearing. They have heard the same on other audio interfaces on Windows, where installing ASIO4ALL removed it. In other words, it is monitoring latency, not an artifact of the captured audio (L/R lag is 0, see H6). The probe keeps 64 ms of USB buffering, which is fine for recording. The Core Audio driver must instead use small buffers and have a measurable latency target.
+- **Reported delay:** with the 64 ms of USB buffering of the first probes, the user heard a small delay between playing and hearing. The low-latency path brings the total down to 5.5 ms in our own tool. What an application gets is still to be measured with the Core Audio driver.
 - **LED control and mic gain readout** were not explored.
 - **Meaning of the firmware byte `0xc0`:** whether it encodes a version such as 1.92 is unknown.

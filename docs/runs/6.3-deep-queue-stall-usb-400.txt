@@ -1,0 +1,16 @@
+$ ux1-lowlat --stall-usb 400
+TonePort UX1 low-latency loopback
+  Device:     firmware 192, serial 1519786
+  Alt:        2, 44100 Hz, 16-bit; clicks and 440 Hz tone at -32.0 dBFS, 5 s per run
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms
+  Start:      bus frame 90326444; clock +16.7 ppm, scatter 1.1 us
+  IN:         4845 of 5000 frames, 0 failed, 155 missed, 0 late; arrived at worst -0.564 ms from its frame's end
+  OUT:        4840 of 5000 frames, 0 failed, 160 missed, 8 late; written at least 7.917 ms before its frame
+  First bad:  frame 2752 (2.752 s)
+  Wake-up:    at worst 0.081 ms late
+  USB queue:  refilled at worst after 406.0 ms
+  Clicks:     8 sent, 8 detected, 0 stray (peak -25.14 dBFS, floor -82.40 dBFS rms)
+  Round trip: min 153, median 154.0, max 155 samples = 3.469 / 3.492 / 3.515 ms; shift +2.0 samples
+  Dropouts:   1, the first at 2.755 s
+  Verdict:    NOT CLEAN: input frames: 0 failed, 155 missed, 0 late; dropouts in the tone
+exit 0

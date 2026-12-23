@@ -3,6 +3,8 @@
 #ifndef UX1_LATENCY_H
 #define UX1_LATENCY_H
 
+#include "ux1_signal.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -11,6 +13,7 @@ typedef struct {
     int detected;   // clicks paired with an arrival
     int stray;      // arrivals that match no click
     double min, median, max;  // delays in frames; valid when detected > 0
+    double delays[UX1_MAX_CLICKS];  // the `detected` delays, sorted
     double floor_rms, peak, threshold;  // DC-blocked signal, full scale = 1
     int signal_found;
 } ux1_latency;

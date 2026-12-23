@@ -11,14 +11,15 @@ Development is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpe
 | Detect the device and validate its USB layout | `add-device-discovery` | done |
 | Initialize the device and capture audio | `add-protocol-probe` | done |
 | Play audio | `add-playback-probe` | done |
+| Low-latency streaming and live monitoring | `add-iokit-latency-probe` | done |
 | Core Audio driver (AudioServerPlugIn) | `add-coreaudio-driver` | planned |
 
 ## Build
 
-Requires the Xcode Command Line Tools (`xcode-select --install`) and libusb for `ux1-capture` and `ux1-play` (`brew install libusb pkg-config`). `ux1-discover` uses only system frameworks.
+Requires the Xcode Command Line Tools (`xcode-select --install`) and libusb for `ux1-capture` and `ux1-play` (`brew install libusb pkg-config`). `ux1-discover` and `ux1-lowlat` use only system frameworks.
 
 ```sh
-make            # builds ux1-discover, ux1-capture and ux1-play in build/
+make            # builds the four tools in build/
 make test       # runs the unit tests (no hardware needed)
 make test SAN=1 # same, with AddressSanitizer + UBSan
 make clean
@@ -75,7 +76,7 @@ Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy (anoth
 
 Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) through the UX1, or runs a loopback test. Like `ux1-capture`, it takes exclusive control and always returns the device to idle.
 
-> **Mind your ears:** loudness depends only on the samples sent. Tones default to −20 dBFS and WAV files are attenuated by 12 dB. Start with the headphones off your ears.
+> **Mind your ears:** loudness depends on the samples sent and on the UX1's volume knob; the tool cannot read the knob. Tones default to −20 dBFS and WAV files are attenuated by 12 dB. Start with the headphones off your ears.
 
 ```sh
 ./build/ux1-play --tone 440 --level -30                   # 5 s, alt 2, both ears
@@ -84,7 +85,7 @@ Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) throu
 ./build/ux1-play --wav song.wav --atten 20                # quieter (0-60 dB)
 ```
 
-**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal comes back about 24 dB hotter, so use a low level.
+**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal can come back about 24 dB hotter (it depends on the volume knob), so use a low level.
 
 ```sh
 ./build/ux1-play --loopback --level -32                   # click train: round-trip latency
@@ -95,6 +96,31 @@ Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) throu
 With short queues, look at the frame rate, the slip and the delay spread: on macOS an underrun is not reported as a failed packet.
 
 Exit status: `0` ok · `1` error · `2` no TonePort UX1 found · `4` busy · `5` no audio data arrived · `6` no loopback signal detected.
+
+## `ux1-lowlat`
+
+Streams through macOS's own low-latency USB calls instead of libusb. It either measures the latency with a loopback cable, or plays the instrument input live on the outputs. It takes exclusive control, never forces another app off the device, and always returns it to idle.
+
+**Measuring:** take the headphones off and run a cable from a rear analog output to the instrument input.
+
+```sh
+./build/ux1-lowlat                                                 # one 5 s run: 4 ms period + 8 ms safety
+./build/ux1-lowlat --period 1 --safety 1 --seconds 30 --load       # 2 ms of host delay, with every core busy
+./build/ux1-lowlat --sweep                                         # find the lowest clean setting
+./build/ux1-lowlat --json                                          # one JSON document on stdout
+```
+
+**Live monitoring:** remove the loopback cable and connect the instrument and the headphones.
+
+```sh
+./build/ux1-lowlat --monitor --gain -20 --seconds 30 --round-trip 3.47
+```
+
+> **Mind your ears:** start with the headphones off your ears and a low gain (the default is -20 dB). Monitoring first plays two faint bursts and refuses to start if it finds a cable from an output to the input. **It cannot find that cable while the UX1's volume knob is near zero, so unplug it yourself.** It also limits the output to -6 dBFS and stops if the signal runs away.
+
+On an M1 MacBook Air the lowest setting, 2 ms, ran clean for 5 minutes. With the 3.5 ms of the UX1 itself, that is about 5.5 ms from instrument to headphones. This is the latency of this tool; an app using the future Core Audio driver will add its own buffers.
+
+Exit status: `0` ok (also when a run is not clean: read the verdict) · `1` error · `2` no TonePort UX1 found · `4` busy · `6` no loopback signal detected.
 
 ## Layout
 

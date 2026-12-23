@@ -1,0 +1,13 @@
+# H2: when IN counts become visible, by frames per IN transfer (updateFrequency 1). Clock of these runs is uncertain by about 0.5 ms.
+## 8 frame(s) per transfer
+status right after submit: 6c6c6974 6c6c6974 6c6c6974 6c6c6974 6c6c6974 6c6c6974 6c6c6974 6c6c6974; status nonzero when count appe
+frActCount visible after frame START: n 4300 min 0.010 p50 3.221 p99 7.193 p99.9 7.216 max 7.309 ms
+data visible after frame START: n 8766 min -0.191 p50 0.137 p99 0.201 p99.9 0.207 max 0.213 ms
+## 2 frame(s) per transfer
+status right after submit: 6c6c6974 6c6c6974 00000000 00000000 00000000 00000000 00000000 00000000; status nonzero when count appe
+frActCount visible after frame START: n 4508 min -0.161 p50 0.843 p99 1.018 p99.9 1.066 max 1.106 ms
+data visible after frame START: n 8605 min -0.248 p50 -0.093 p99 0.009 p99.9 0.016 max 0.036 ms
+## 1 frame(s) per transfer
+status right after submit: 6c6c6974 00000000 00000000 00000000 00000000 00000000 00000000 00000000; status nonzero when count appe
+frActCount visible after frame START: n 3197 min -0.248 p50 -0.034 p99 0.086 p99.9 0.354 max 0.563 ms
+data visible after frame START: n 7155 min -0.253 p50 -0.043 p99 -0.005 p99.9 -0.004 max 0.006 ms

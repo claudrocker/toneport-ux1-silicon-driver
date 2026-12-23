@@ -1,0 +1,14 @@
+Loopback cable in, volume knob at zero at the start, then turned up slowly to half
+$ ux1-lowlat --monitor --gain 0 --seconds 300
+TonePort UX1 live monitoring
+  Setting:    period 4 ms + safety 8 ms = host delay 12 ms, gain 0.0 dB
+  Cable left : none (score 3.5, -58.7 dB)
+  Cable right: none (score 9.8, -48.7 dB)
+  Start:      bus frame 91009124; clock +14.7 ppm, scatter 1.9 us
+  IN:         12792 of 12792 frames, 0 failed, 0 missed, 0 late; arrived at worst -0.567 ms from its frame's end
+  OUT:        12792 of 12792 frames, 0 failed, 0 missed, 0 late; written at least 7.878 ms before its frame
+  Wake-up:    at worst 0.119 ms late
+  USB queue:  refilled at worst after 14.8 ms
+  Level:      input peak -0.00 dBFS, output peak -6.00 dBFS (limit -6)
+  Result:     feedback detected: the output stayed at its limit, so monitoring was stopped
+exit 1
