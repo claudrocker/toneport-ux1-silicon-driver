@@ -85,7 +85,7 @@ Verified with `build/ux1-play` (OpenSpec change `add-playback-probe`), 2026-12-2
 | 3 | 48 kHz, 24-bit packed, stereo | 439.99 Hz | [report](runs/p1-alt3-tone.txt) |
 | 4 | 44.1 kHz, 24-bit packed, stereo | 440.01 Hz | [report](runs/p1-alt4-tone.txt) |
 
-- **Loop gain:** the signal came back up to about 24 dB hotter than it was sent, on R; about 8 dB in a later run with the volume knob at about half (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
+- **Loop gain:** the signal came back up to about 24 dB hotter than it was sent, on R; about 7-8 dB with the volume knob at about half (−40 dBFS sent, −15.6 dBFS peak returned, [report](runs/p1-which-output-right.txt)). A loopback at the default −20 dBFS would clip the input; use about −32 dBFS.
 - The returned level wanders slowly by a few tenths of a dB, equally on L and R and at 16 and 24 bit, so it is not a format problem.
 
 ### Channels and monitoring
@@ -139,7 +139,8 @@ Verified with a throwaway spike (OpenSpec change `add-iokit-latency-probe`), 202
 - **H5: not decided.** In a [blind test](runs/listening-notes.md) the player rated totals of 5.5 and 9.5 ms as immediate (5 of 5), but also 27.5 ms; 15.5 and 21.5 ms got a 4. Every setting was comfortable, and the ratings do not follow the delay.
 - **Queue depth:** with 96 ms of IN transfers queued, a monitoring run missed 14 input frames, most likely because the thread that refills the queues was held up. Both queues are now 256 ms deep and survive stalls of 230 ms ([data](runs/5.3-input-queue-stall.txt)). Depth adds no latency. A 400 ms stall loses frames, is reported, and streaming recovers with the round trip within 2 samples of before ([data](runs/6.3-deep-queue-stall-usb-400.txt)).
 
-- **Volume knob:** the same loopback signal came back at -8.4 dBFS peak in the 5-minute run and at -23.9 dBFS later the same day ([data](runs/6.2-readme-commands.txt)), after the user had turned the UX1's volume knob to about half. The knob therefore probably also sets the level of the rear analog outputs; this was not tested on its own.
+- **Volume knob:** it also sets the level of the rear analog outputs, not only of "Phones". With the cable untouched, a signal sent at -32 dBFS came back at about -25 dBFS with the knob at half, and nothing was detected with it at zero ([zero](runs/5.2-knob-at-zero.txt)); turning it up brought the signal back ([run](runs/5.2-runaway-stop.txt)). Earlier runs with the knob in an unrecorded position came back at about -8 dBFS. No way to read the knob from the host is known.
+- **Cable check and knob:** the check before monitoring finds the cable with the knob at half ([run](runs/5.2-knob-at-half.txt)) but not at zero. When the knob was then turned up at 0 dB gain, a real feedback loop built up; the output stayed within its -6 dBFS limit and the runaway stop ended monitoring ([run](runs/5.2-runaway-stop.txt)).
 
 ### Target for the Core Audio driver
 

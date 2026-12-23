@@ -85,7 +85,7 @@ Plays a tone or a PCM WAV file (16/24-bit, mono or stereo, 44.1 or 48 kHz) throu
 ./build/ux1-play --wav song.wav --atten 20                # quieter (0-60 dB)
 ```
 
-**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal can come back about 24 dB hotter (apparently depending on the volume knob), so use a low level.
+**Loopback test:** take the headphones off and run a 1/4" cable from a rear analog output to the instrument input. The signal can come back about 24 dB hotter (it depends on the volume knob), so use a low level.
 
 ```sh
 ./build/ux1-play --loopback --level -32                   # click train: round-trip latency
@@ -116,7 +116,7 @@ Streams through macOS's own low-latency USB calls instead of libusb. It either m
 ./build/ux1-lowlat --monitor --gain -20 --seconds 30 --round-trip 3.47
 ```
 
-> **Mind your ears:** start with the headphones off your ears and a low gain (the default is -20 dB). Monitoring first plays two faint bursts and refuses to start if a cable connects an output to the input. It also limits the output to -6 dBFS and stops if the signal runs away.
+> **Mind your ears:** start with the headphones off your ears and a low gain (the default is -20 dB). Monitoring first plays two faint bursts and refuses to start if it finds a cable from an output to the input. **It cannot find that cable while the UX1's volume knob is near zero, so unplug it yourself.** It also limits the output to -6 dBFS and stops if the signal runs away.
 
 On an M1 MacBook Air the lowest setting, 2 ms, ran clean for 5 minutes. With the 3.5 ms of the UX1 itself, that is about 5.5 ms from instrument to headphones. This is the latency of this tool; an app using the future Core Audio driver will add its own buffers.
 
