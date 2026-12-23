@@ -13,4 +13,4 @@
 ## 3. Checks and tags
 
 - [x] 3.1 `make test`, `make test SAN=1` and `openspec validate add-versioning --strict` pass.
-- [ ] 3.2 After PR #4 is merged and with the user's confirmation, tag `v0.0.1` to `v0.0.4` on the merge commits of PRs #1 to #4 and push the tags. `v0.0.5` follows once this change is merged.
+- [x] 3.2 After PR #4 is merged and with the user's confirmation, tag `v0.0.1` to `v0.0.4` on the merge commits of PRs #1 to #4 and push the tags. `v0.0.5` follows once this change is merged.
