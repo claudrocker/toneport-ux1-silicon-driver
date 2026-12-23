@@ -8,19 +8,29 @@ Development is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpe
 
 The UX1 already records, plays and monitors through the command-line tools below. It does **not** appear as an audio device in macOS yet: that takes the Core Audio driver.
 
-| # | Stage | Change | State |
-|---|-------|--------|-------|
-| 1 | Detect the device and validate its USB layout | `add-device-discovery` | Done |
-| 2 | Initialize the device and capture audio | `add-protocol-probe` | Done |
-| 3 | Play audio and measure the round trip | `add-playback-probe` | Done |
-| 4 | Low-latency streaming and live monitoring | `add-iokit-latency-probe` | Done |
-| 5 | Version number for the tools and the driver | `add-versioning` | Planned (proposal written) |
-| 6 | Core Audio driver (AudioServerPlugIn): use the UX1 in GarageBand, Logic and other apps | `add-coreaudio-driver` | Planned |
-| 7 | Measure and tune the driver's latency in a real audio app | not named yet | Planned |
-| 8 | Choose the input (instrument, mic, line) from macOS, and get the line input working | not named yet | Planned |
-| 9 | Installer and uninstaller | not named yet | Planned |
+| # | Stage | Change | State | Version |
+|---|-------|--------|-------|---------|
+| 1 | Detect the device and validate its USB layout | `add-device-discovery` | Done | 0.0.1 |
+| 2 | Initialize the device and capture audio | `add-protocol-probe` | Done | 0.0.2 |
+| 3 | Play audio and measure the round trip | `add-playback-probe` | Done | 0.0.3 |
+| 4 | Low-latency streaming and live monitoring | `add-iokit-latency-probe` | Done | 0.0.4 |
+| 5 | Version number for the tools and the driver | `add-versioning` | Done | 0.0.5 |
+| 6 | Core Audio driver (AudioServerPlugIn): use the UX1 in GarageBand, Logic and other apps | `add-coreaudio-driver` | Planned | 0.1.0 once it works in an audio app |
+| 7 | Measure and tune the driver's latency in a real audio app | not named yet | Planned | - |
+| 8 | Choose the input (instrument, mic, line) from macOS, and get the line input working | not named yet | Planned | - |
+| 9 | Installer and uninstaller | not named yet | Planned | - |
 
 Stages 7 to 9 have no proposal yet, so their scope and order may change.
+
+### Versions
+
+The version follows [Semantic Versioning](https://semver.org) and is in the [`VERSION`](VERSION) file. Every tool prints it with `--version`, and each version has a git tag such as `v0.0.4`.
+
+- **`0.0.x` (beta, now):** the last number goes up by one for each finished change that alters what the software does. Single commits and documentation do not count.
+- **`0.1.0`:** the first version that records and plays in an audio app through the Core Audio driver.
+- **`1.0.0`:** ready for daily use.
+
+The full rules are in the [versioning spec](openspec/specs/versioning/spec.md).
 
 ## Build
 

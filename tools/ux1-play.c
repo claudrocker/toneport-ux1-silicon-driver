@@ -283,6 +283,7 @@ static void usage(FILE *f) {
                "                [--alt 1-4] [--seconds 1-60] [--level -60..-6 (dBFS)] [--atten 0..60 (dB)]\n"
                "                [--channel both|left|right] [--xfers 1-16] [--pkts 1-16]\n"
                "                [-o CAPTURE.wav] [--json]\n"
+               "       ux1-play --version\n"
                "exit status: 0 ok, 1 error, 2 not found, 4 busy, 5 no audio data, 6 no loopback signal\n");
 }
 
@@ -316,6 +317,9 @@ int main(int argc, char **argv) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "-h") || !strcmp(a, "--help")) {
             usage(stdout);
+            return UX1_EXIT_OK;
+        } else if (!strcmp(a, "--version")) {
+            printf("ux1-play %s\n", UX1_VERSION);
             return UX1_EXIT_OK;
         } else if (!strcmp(a, "--json")) json = 1;
         else if (!strcmp(a, "--loopback")) loopback = 1;
